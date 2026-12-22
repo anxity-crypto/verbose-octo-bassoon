@@ -1,0 +1,17 @@
+# 本地验证、依赖和缓存
+.tmp/
+.wrangler/
+node_modules/
+.cache/
+
+# 本地环境配置与密钥：不要提交真实密钥
+.env
+.env.*
+!.env.example
+
+# 日志、系统文件和编辑器配置
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

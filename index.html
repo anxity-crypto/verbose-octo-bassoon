@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>稿件自检与改写工具 v2.1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-inner: #0b1220;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-active: #2563eb;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --yellow: #eab308;
+      --yellow-bg: rgba(234, 179, 8, 0.16);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.18);
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    body {
+      padding-top: var(--safe-top);
+      padding-bottom: calc(128px + var(--safe-bottom));
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 14px 20px;
+    }
+
+    /* 顶部栏 */
+    .top-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      margin-bottom: 12px;
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .app-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+    }
+
+    .badge-neutral { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+    .badge-green { background: var(--green-bg); color: var(--green); border-color: rgba(34, 197, 94, 0.38); }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow); border-color: rgba(234, 179, 8, 0.42); }
+    .badge-red { background: var(--red-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.42); }
+
+    .disclaimer {
+      margin: 8px 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .lang-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid rgba(51, 65, 85, 0.7);
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .lang-btn.active { background: var(--primary); color: #fff; }
+    .lang-status { font-size: 12px; color: #93c5fd; white-space: nowrap; }
+
+    .sample-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(51, 65, 85, 0.7);
+    }
+
+    .sample-label { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+
+    /* 视图 */
+    .view { display: none; animation: fadeIn 0.16s ease-out; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
+    .card-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
+
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--card-inner);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14.5px;
+      font-family: inherit;
+      line-height: 1.6;
+      outline: none;
+    }
+
+    textarea:focus, input:focus { border-color: var(--primary); }
+    textarea#sourceInput { min-height: 175px; resize: vertical; }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-wrap { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #283548;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+    .btn-xs { min-height: 28px; padding: 3px 8px; font-size: 11.5px; border-radius: 7px; }
+    .btn-block { width: 100%; }
+
+    /* 三档改写力度卡片 */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .tier-card {
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 8px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .tier-card.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .tier-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .tier-limit {
+      font-size: 11px;
+      color: #93c5fd;
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
+    .tier-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    /* 风格滑动条 */
+    .slider-box {
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .slider-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .slider-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    /* 明牌回退与改动提示卡 */
+    .feedback-card {
+      margin-top: 10px;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      display: none;
+    }
+
+    .feedback-card.show { display: block; }
+    .feedback-card.has-rollback { border-color: rgba(234, 179, 8, 0.55); background: rgba(234, 179, 8, 0.1); }
+    .feedback-card.all-ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.09); }
+
+    /* 防改崩刹车条 */
+    .brake-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .brake-warn {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--yellow-bg);
+      border: 1px solid rgba(234, 179, 8, 0.4);
+      color: #fde047;
+      font-size: 12.5px;
+      display: none;
+    }
+    .brake-warn.show { display: block; }
+
+    /* 词库标签 */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #bfdbfe;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .chip button { background: none; border: none; color: #bfdbfe; font-size: 15px; line-height: 1; padding: 0 2px; cursor: pointer; }
+
+    /* 折叠面板与开关 */
+    details.drawer summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    details.drawer summary::-webkit-details-marker { display: none; }
+    details.drawer[open] .drawer-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    .field { margin-bottom: 10px; }
+    .field-label { display: block; font-size: 12.5px; color: var(--text-muted); margin-bottom: 5px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-size: 13.5px; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider-sw { position: absolute; inset: 0; background: #334155; border-radius: 999px; transition: 0.2s; cursor: pointer; }
+    .slider-sw:before { content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+    .switch input:checked + .slider-sw { background: var(--primary); }
+    .switch input:checked + .slider-sw:before { transform: translateX(20px); }
+
+    /* 综合评估大卡片 */
+    .verdict-card {
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+    }
+    .verdict-card.status-green { border-color: rgba(34, 197, 94, 0.5); background: linear-gradient(180deg, rgba(34, 197, 94, 0.12), var(--card) 72%); }
+    .verdict-card.status-yellow { border-color: rgba(234, 179, 8, 0.55); background: linear-gradient(180deg, rgba(234, 179, 8, 0.14), var(--card) 72%); }
+    .verdict-card.status-red { border-color: rgba(239, 68, 68, 0.55); background: linear-gradient(180deg, rgba(239, 68, 68, 0.15), var(--card) 72%); }
+
+    .verdict-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .verdict-title { font-size: 16px; font-weight: 700; margin: 0; }
+
+    .dual-score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .score-box {
+      background: rgba(11, 18, 32, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .score-label { font-size: 12px; color: var(--text-muted); }
+    .score-big { font-size: 28px; font-weight: 800; line-height: 1.2; margin: 4px 0; font-variant-numeric: tabular-nums; }
+    .score-sub { font-size: 11px; color: var(--text-muted); }
+
+    .cause-box {
+      background: rgba(11, 18, 32, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .formula-box {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* 6项细分指标 */
+    .metric-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .metric-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .metric-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .metric-name-wrap { display: flex; align-items: center; gap: 6px; }
+    .metric-name { font-size: 14px; font-weight: 600; }
+    .help-btn {
+      width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--card); color: var(--text-muted); font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    }
+    .metric-val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .progress { height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin: 7px 0; }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .metric-sub { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .link-btn { background: none; border: none; color: #60a5fa; font-size: 12.5px; font-weight: 600; padding: 0; cursor: pointer; text-decoration: underline; }
+    .word-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .word-pill { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--card); border: 1px solid var(--border); color: var(--text-muted); }
+
+    /* 逐段诊断 */
+    .para-card { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .para-card.para-warn { border-color: rgba(234, 179, 8, 0.55); }
+    .para-card.para-red { border-color: rgba(239, 68, 68, 0.55); }
+    .para-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; font-size: 12px; color: var(--text-muted); }
+    .para-text { font-size: 14px; line-height: 1.65; white-space: pre-wrap; margin-bottom: 8px; word-break: break-word; }
+
+    /* 参考查重 */
+    .ref-item { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-bottom: 10px; }
+    .ref-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .ref-preview { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+    .plag-hit { background: rgba(239, 68, 68, 0.34); color: #fee2e2; border-bottom: 2px solid var(--red); border-radius: 3px; padding: 1px 2px; }
+    .collision-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+    .collision-table th, .collision-table td { border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; word-break: break-word; }
+    .collision-table th { background: var(--card-inner); color: var(--text-muted); font-weight: 600; }
+
+    /* 逐句对比 */
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 12px; }
+    .seg-btn { min-height: 36px; border: none; border-radius: 7px; background: transparent; color: var(--text-muted); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+    .diff-para { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+    .rollback-banner { background: var(--yellow-bg); border: 1px solid rgba(234, 179, 8, 0.45); color: #fde047; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; margin-bottom: 8px; font-weight: 600; }
+    .diff-del { background: rgba(239, 68, 68, 0.22); color: #fca5a5; text-decoration: line-through; border-radius: 3px; padding: 1px 2px; }
+    .diff-add { background: rgba(34, 197, 94, 0.22); color: #86efac; border-radius: 3px; padding: 1px 2px; }
+    .delta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .delta-box { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 10px 8px; text-align: center; }
+    .delta-label { font-size: 11.5px; color: var(--text-muted); }
+    .delta-val { font-size: 13.5px; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    /* 底部固定导航（充足留白避开悬浮球） */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 10px 8px calc(14px + var(--safe-bottom));
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 48px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-btn.active { color: #93c5fd; background: rgba(59, 130, 246, 0.16); }
+    .nav-icon { font-size: 17px; line-height: 1; }
+
+    /* 弹窗与轻提示 */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.74); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 60; }
+    .modal-backdrop.show { display: flex; }
+    .modal-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45); }
+    .modal-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+    .modal-body { font-size: 13.5px; line-height: 1.6; margin-bottom: 10px; }
+    .modal-meta { background: var(--card-inner); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-muted); margin-bottom: 14px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(118px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(10px);
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 70;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <!-- 顶部栏 -->
+    <header class="top-card">
+      <div class="top-header">
+        <h1 class="app-title">稿件自检与改写工具</h1>
+        <div class="badge-group">
+          <span class="badge">本地运行</span>
+          <span class="badge badge-neutral">非官方参考</span>
+        </div>
+      </div>
+      <p class="disclaimer">
+        透明算分、本地参考撞句比对与定向润色。默认只在本机处理；启用自带接口时，正文与密钥会发送给你填写的服务商。不伪造任何官方检测报告。
+      </p>
+      <div class="lang-bar">
+        <div class="lang-switch" id="langSwitch">
+          <button class="lang-btn active" data-lang="auto" type="button">自动识别</button>
+          <button class="lang-btn" data-lang="zh" type="button">中文规则</button>
+          <button class="lang-btn" data-lang="en" type="button">英文规则</button>
+        </div>
+        <span class="lang-status" id="langStatus">自动识别：中文规则</span>
+      </div>
+      <div class="sample-bar">
+        <span class="sample-label">测试示例：</span>
+        <button class="btn btn-xs" data-sample="zh_human" type="button">纯手写示例</button>
+        <button class="btn btn-xs" data-sample="zh_co" type="button">人机共创示例</button>
+        <button class="btn btn-xs" data-sample="zh_ai" type="button">纯AI示例</button>
+        <button class="btn btn-xs" data-sample="en_ai" type="button">英文AI示例</button>
+      </div>
+    </header>
+
+    <!-- 标签页一：编辑与改写 -->
+    <section id="view-edit" class="view active">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">正文输入</h2>
+          <span class="card-meta" id="textStats">0 字 · 0 段 · 0 句</span>
+        </div>
+        <textarea id="sourceInput" placeholder="请粘贴需要自检、查重或定向润色的中文/英文稿件..."></textarea>
+        <div class="row" style="margin-top: 8px; justify-content: flex-end;">
+          <button class="btn btn-sm" id="btnClearText" type="button">清空正文</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">防改坏词库（锁定词）</h2>
+          <span class="card-meta" id="lockCount">已锁 0 项</span>
+        </div>
+        <div class="row">
+          <input id="lockInput" type="text" placeholder="用逗号或换行输入专名、引用[1]、公式" />
+          <button class="btn btn-sm" id="btnAddLock" type="button" style="flex-shrink:0;">添加</button>
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <button class="btn btn-sm" id="btnAutoLock" type="button">自动提取引号/公式/引用编号</button>
+          <button class="btn btn-sm" id="btnClearLocks" type="button">清空</button>
+        </div>
+        <div class="chip-list" id="lockChips"></div>
+      </div>
+
+      <!-- 三档改写力度 + 润色风格滑动条 -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">改写力度与风格控制</h2>
+          <span class="card-meta" id="tierMetaBadge">当前：中度重组 (±40%)</span>
+        </div>
+
+        <div class="tier-grid" id="tierGrid">
+          <button class="tier-card" data-tier="light" type="button">
+            <div class="tier-title">轻度润色</div>
+            <div class="tier-limit">字数波动 ≤ ±25%</div>
+            <div class="tier-desc">保原貌，微调套话与局部句长</div>
+          </button>
+          <button class="tier-card active" data-tier="medium" type="button">
+            <div class="tier-title">中度重组</div>
+            <div class="tier-limit">字数波动 ≤ ±40%</div>
+            <div class="tier-desc">专治黄灯，打散段首同构与匀速句</div>
+          </button>
+          <button class="tier-card" data-tier="deep" type="button">
+            <div class="tier-title">深度重写</div>
+            <div class="tier-limit">字数波动 ≤ ±60%</div>
+            <div class="tier-desc">专治红灯与撞句，重构语序拆长句</div>
+          </button>
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-head">
+            <span style="font-size:13.5px;font-weight:600;">润色风格滑动条</span>
+            <span class="slider-tag" id="styleTag">50 · 自然均衡</span>
+          </div>
+          <input type="range" id="styleSlider" min="0" max="100" value="50" />
+          <div class="slider-ticks">
+            <span>0 严谨学术</span>
+            <span>50 自然均衡</span>
+            <span>100 口语流畅</span>
+          </div>
+          <div class="slider-desc" id="styleDesc">
+            流畅自然、长短句错落、去除机械模板腔，适合多数课程报告与通用稿件。
+          </div>
+        </div>
+      </div>
+
+      <!-- 自带接口密钥 -->
+      <div class="card">
+        <details class="drawer">
+          <summary>
+            <span>自带接口密钥（可选，仅保存在本机）</span>
+            <span class="badge" id="apiModeBadge">本地模拟改写</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="toggle-row">
+              <span>本地模拟改写（零配置体验，支持三档力度与风格）</span>
+              <label class="switch">
+                <input type="checkbox" id="useLocalSim" checked />
+                <span class="slider-sw"></span>
+              </label>
+            </div>
+            <div class="field">
+              <label class="field-label" for="apiBase">接口地址（兼容常见对话接口格式）</label>
+              <input id="apiBase" type="text" placeholder="如：https://generativelanguage.googleapis.com/v1beta/openai/ 或 DeepSeek 地址" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="apiKey">接口密钥（仅保存在本机浏览器）</label>
+              <input id="apiKey" type="password" placeholder="粘贴你的个人密钥；发起改写时会发送给所填接口" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="apiModel">模型名称</label>
+              <input id="apiModel" type="text" placeholder="gemini-2.5-flash" />
+            </div>
+            <button class="btn btn-sm btn-block" id="btnSaveApi" type="button">保存接口配置到本机</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- 操作区与明牌回退提示 -->
+      <div class="card">
+        <div class="brake-strip">
+          <span>防改崩刹车：<strong id="roundText">已润色 0 / 2 轮</strong></span>
+          <button class="btn btn-sm" id="btnResetRound" type="button">重置轮次</button>
+        </div>
+        <div class="brake-warn" id="brakeWarn">
+          已达防改崩上限（2 轮），避免越改越偏。编辑正文会自动重置，或点击“重置轮次”继续。
+        </div>
+        <div class="row">
+          <button class="btn" id="btnStartAudit" type="button" style="flex:1;">全面自检</button>
+          <button class="btn btn-primary" id="btnRewriteRound" type="button" style="flex:1.25;">定向润色一轮</button>
+        </div>
+        <div class="feedback-card" id="editFeedbackCard"></div>
+      </div>
+    </section>
+
+    <!-- 标签页二：自检看板 -->
+    <section id="view-probe" class="view">
+      <div id="verdictContainer"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">6 项本地细分指标</h2>
+          <span class="card-meta">点击「？」看白话解释</span>
+        </div>
+        <div class="metric-list" id="metricList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">逐段诊断列表</h2>
+          <button class="btn btn-sm btn-primary" id="btnRewriteFromProbe" type="button">按病因定向润色</button>
+        </div>
+        <div id="paraCheckList"></div>
+      </div>
+    </section>
+
+    <!-- 标签页三：参考查重 -->
+    <section id="view-plag" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">本地参考库（最多 3 篇）</h2>
+          <span class="card-meta" id="refCountText">已添 0 / 3 篇</span>
+        </div>
+        <div class="row-wrap" style="margin-bottom: 10px;">
+          <button class="btn btn-sm" id="btnFillZhRef" type="button">填入中文测试文献</button>
+          <button class="btn btn-sm" id="btnFillEnRef" type="button">填入英文测试文献</button>
+          <button class="btn btn-sm" id="btnAddRef" type="button" style="margin-left:auto;">+ 添加参考</button>
+        </div>
+        <div id="refListContainer"></div>
+        <button class="btn btn-primary btn-block" id="btnRunPlag" type="button" style="margin-top: 6px;">开始本地比对</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">比对结果与撞句标红</h2>
+          <span class="badge badge-neutral" id="plagRateBadge">未比对</span>
+        </div>
+        <div class="progress"><div class="progress-bar" id="plagProgressBar" style="width:0%;background:var(--green);"></div></div>
+        <div class="metric-sub" id="plagSummaryText" style="margin-bottom: 10px;">
+          添加参考文献或旧草稿后，点击“开始本地比对”即可在下方标红撞车片段，并同步联动到自检看板。
+        </div>
+        <div class="ref-preview" id="plagPreviewBox">暂无正文或尚未执行比对。</div>
+        <div id="collisionTableWrap" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- 标签页四：逐句对比 -->
+    <section id="view-diff" class="view">
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">改写校验与指标变化</h2>
+          <span class="badge badge-neutral" id="diffGuardBadge">待润色</span>
+        </div>
+        <div class="feedback-card" id="diffFeedbackCard" style="margin-top:0;margin-bottom:10px;"></div>
+        <div class="delta-grid" id="deltaGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="segmented">
+          <button class="seg-btn active" data-mode="diff" type="button">差异高亮</button>
+          <button class="seg-btn" data-mode="after" type="button">改后正文</button>
+          <button class="seg-btn" data-mode="before" type="button">原文</button>
+        </div>
+        <div id="diffContainer">
+          <div class="diff-para" style="color:var(--text-muted);">尚未执行润色。请先在“编辑与改写”或“自检看板”点击定向润色。</div>
+        </div>
+        <div class="row-wrap" style="margin-top: 12px;">
+          <button class="btn btn-primary" id="btnCopyAfter" type="button" style="flex:1;">一键复制改后正文</button>
+          <button class="btn" id="btnApplyAsNew" type="button" style="flex:1;">设为新原文继续自检</button>
+        </div>
+        <button class="btn btn-block" id="btnExportMd" type="button" style="margin-top: 8px;">导出自检报告 (.md)</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部固定 4 栏导航 -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="edit" type="button">
+      <span class="nav-icon">✎</span>
+      <span>编辑与改写</span>
+    </button>
+    <button class="nav-btn" data-tab="probe" type="button">
+      <span class="nav-icon">◎</span>
+      <span>自检看板</span>
+    </button>
+    <button class="nav-btn" data-tab="plag" type="button">
+      <span class="nav-icon">▤</span>
+      <span>参考查重</span>
+    </button>
+    <button class="nav-btn" data-tab="diff" type="button">
+      <span class="nav-icon">⇄</span>
+      <span>逐句对比</span>
+    </button>
+  </nav>
+
+  <!-- 指标白话解释弹窗 -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <h3 class="modal-title" id="helpTitle">指标说明</h3>
+      <div class="modal-body" id="helpBody"></div>
+      <div class="modal-meta" id="helpMeta"></div>
+      <button class="btn btn-primary btn-block" id="btnCloseHelp" type="button">知道了</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      // ================== 1. 常量配置与测试样本 ==================
+      const TIER_CONFIG = {
+        light:  { name: "轻度润色", limit: 0.25, limitText: "±25%", desc: "保原貌，微调套话与局部句长" },
+        medium: { name: "中度重组", limit: 0.40, limitText: "±40%", desc: "专治黄灯，打散段首同构与匀速句" },
+        deep:   { name: "深度重写", limit: 0.60, limitText: "±60%", desc: "专治红灯与撞句，重构语序拆长句" }
+      };
+
+      const SAMPLES = {
+        zh_human: `上周做课程调研时，我原本以为大家对“无纸化笔记”都很买账，结果收回来的 62 份问卷里，将近四成同学还是习惯把重点抄在活页纸上。问了几个室友才知道，屏幕看久了眼睛发酸是一方面，更麻烦的是考前复习翻平板总忍不住切出去刷消息。
+
+后来我干脆把访谈录音重新听了一遍，删掉几条跑题的闲聊，重点整理了大家对“检索速度”和“手写记忆”的纠结 [1]。其实工具本身没绝对的好坏，关键看你写的是随堂速记，还是需要反复推导的公式。`,
+
+        zh_co: `首先，我们在本次实验中使用了「双盲对照法」，共收集了 120 组有效数据 [1]，整体准确率达到 88.5%。不过在实际操作中，部分样本因为光线变化出现了轻微波动，我们手动剔除了 6 条异常记录。
+
+其次，我们在第二阶段调整了采样频率，把原本每分钟一次改成了每十秒一次。这样一来，虽然存储开销多了两成，但关键拐点终于能看清了。
+
+此外，我们还对比了不同设备的响应延迟，发现老旧机型在连续运行 30 分钟后容易掉帧。后面打算把缓存队列再精简一下，看看能不能把延迟压到 50 毫秒以内。`,
+
+        zh_ai: `综上所述，人工智能技术在高校学术写作与知识生产中的应用正在不断深化。值得注意的是，越来越多的机构开始依赖自动化检测系统来评估文本来源 [1]，其覆盖率已超过 75%。此外，这类方法往往缺乏足够的可解释性，从而导致部分规范写作的作者面临较高的误判风险。
+
+首先，在学术论文与课程报告的撰写过程中，保持专业术语与“数据一致性”的准确表达具有重要意义。其次，过度依赖单一概率指标不仅难以全面反映创作过程，而且容易引发不必要的焦虑情绪。
+
+总而言之，构建一套透明、可控且注重写作过程还原的辅助工具势在必行。不可否认，只有将修改主动权真正交还给创作者，才能在保证学术规范的同时有效提升文本质量。`,
+
+        en_ai: `In conclusion, the integration of artificial intelligence into modern academic workflows is a multifaceted and ever-evolving phenomenon. It is worth noting that institutions increasingly leverage automated detection tools to evaluate student manuscripts [1], with adoption rates exceeding 75%. Furthermore, these opaque systems often fail to underscore the nuanced reality of human-assisted drafting.
+
+Additionally, maintaining terminological accuracy plays a vital role in scholarly communication. Moreover, relying solely on black-box probability scores creates a pivotal challenge for non-native writers, e.g. penalizing structured prose. Not only does this approach foster unnecessary anxiety, but it also obscures the intricate process of iterative revision.
+
+Notably, building transparent and locally controlled writing tools is paramount in this realm. By empowering authors with explainable metrics, we can seamlessly bridge the gap between academic integrity and practical productivity, serving as a testament to responsible innovation.`
+      };
+
+      const TEST_REFS = {
+        zh: {
+          name: "测试中文文献 (李明, 2025)",
+          content: "越来越多的机构开始依赖自动化检测系统来评估文本来源，这类方法往往缺乏足够的可解释性，从而导致部分规范写作的作者面临较高的误判风险。只有将修改主动权真正交还给创作者，才能在保证学术规范的同时有效提升文本质量。"
+        },
+        en: {
+          name: "测试英文文献 (Smith et al., 2025)",
+          content: "Institutions increasingly leverage automated detection tools to evaluate student manuscripts across disciplines. Furthermore, these opaque systems often fail to underscore the nuanced reality of human-assisted drafting. By empowering authors with explainable metrics, we can seamlessly bridge the gap between academic integrity and practical productivity."
+        }
+      };
+
+      const ZH_TEMPLATES = [
+        "综上所述", "值得注意的是", "显而易见", "总而言之", "不可否认", "毋庸置疑",
+        "此外", "从而", "与此同时", "由此可见", "换句话说", "另一方面",
+        "具有重要意义", "不断深化", "势在必行", "有效提升", "归根结底", "在某种程度上"
+      ];
+
+      const EN_TEMPLATES = [
+        "delve", "tapestry", "multifaceted", "underscore", "pivotal", "foster",
+        "testament", "moreover", "furthermore", "in conclusion", "it is worth noting",
+        "crucial", "intricate", "realm", "nuanced", "comprehensive", "leverage",
+        "seamlessly", "navigating", "ever-evolving", "paramount", "notably",
+        "additionally", "plays a vital role"
+      ];
+
+      const ZH_OPENERS = [
+        "首先", "其次", "此外", "同时", "综上所述", "值得注意的是",
+        "总而言之", "不可否认", "换句话说", "另一方面", "显而易见", "由此可见", "最后", "另外"
+      ];
+
+      const EN_OPENERS = [
+        "additionally", "furthermore", "moreover", "in addition", "in conclusion",
+        "however", "notably", "firstly", "secondly", "thirdly", "not only", "finally", "overall"
+      ];
+
+      const EN_STOPWORDS = new Set([
+        "the", "of", "and", "to", "in", "a", "is", "that", "for", "it", "as", "was",
+        "with", "on", "be", "by", "at", "this", "are", "from", "or", "an", "but", "not",
+        "have", "has", "had", "can", "will", "would", "which", "their", "there", "they", "we", "you", "our"
+      ]);
+
+      // 指标白话释义（仅弹窗内附英文原名）
+      const METRIC_HELP = {
+        burstiness: {
+          title: "句长起伏度",
+          body: "衡量每句话长短是否自然错落。真人写作常有短句与长句交替，机器初稿则容易每句字数相近。该项占本地 AI 痕迹指数 30% 权重。",
+          meta: "英文原名：Burstiness（句长标准差）"
+        },
+        templateRatio: {
+          title: "高频套话命中率",
+          body: "统计当前语言下高频模板词的出现密度（如中文“综上所述/值得注意的是”，英文 delve/furthermore 等）。该项占本地 AI 痕迹指数 25% 权重。",
+          meta: "英文原名：Template Phrase Density"
+        },
+        openerIso: {
+          title: "段首句式同构度",
+          body: "专门识别人机共创最易残留的骨架特征：连续段落反复使用“首先/其次/此外”或相似起手式、各段首句长度齐整。占本地 AI 痕迹指数 25% 权重。",
+          meta: "英文原名：Paragraph Opener Isomorphism"
+        },
+        repetition: {
+          title: "短语复读率",
+          body: "检查相邻短语是否反复啰嗦。中文按连续 3 字统计，英文自动过滤常见虚词后按 3 词短语统计。占本地 AI 痕迹指数 20% 权重。",
+          meta: "英文原名：3-gram Repetition"
+        },
+        paraRhythm: {
+          title: "段落节奏感",
+          body: "观察各段长度是否像机器均分一样几乎等长。适当合并或拆分段落可让文章更有真人呼吸感。",
+          meta: "英文原名：Paragraph Length Variation"
+        },
+        refOverlap: {
+          title: "文献重合摘要",
+          body: "与「参考查重」中贴入的 1~3 篇本地参考文献或旧草稿做连续短语比对（英文 4 词窗口、中文 6 字窗口），结果与 AI 痕迹指数按木桶原则共同决定综合评级。",
+        meta: "英文原名：Local Shingle / n-gram Overlap（仅本地参考比对，不联网）"
+        }
+      };
+
+      const MAX_ROUNDS = 2;
+      const API_STORAGE_KEY = "zh_en_manuscript_api_v21";
+      const REF_STORAGE_KEY = "zh_en_manuscript_refs_v21";
+
+      // ================== 2. 应用状态 ==================
+      const state = {
+        langMode: "auto",
+        tier: "medium",
+        styleVal: 50,
+        locks: ["[1]"],
+        rounds: 0,
+        beforeText: "",
+        afterText: "",
+        paraRecords: [],
+        lastFeedback: null,
+        diffMode: "diff",
+        refs: [],
+        plagResult: null,
+        isRunning: false
+      };
+
+      const els = {
+        langStatus: document.getElementById("langStatus"),
+        sourceInput: document.getElementById("sourceInput"),
+        textStats: document.getElementById("textStats"),
+        lockInput: document.getElementById("lockInput"),
+        lockCount: document.getElementById("lockCount"),
+        lockChips: document.getElementById("lockChips"),
+        tierMetaBadge: document.getElementById("tierMetaBadge"),
+        styleSlider: document.getElementById("styleSlider"),
+        styleTag: document.getElementById("styleTag"),
+        styleDesc: document.getElementById("styleDesc"),
+        useLocalSim: document.getElementById("useLocalSim"),
+        apiModeBadge: document.getElementById("apiModeBadge"),
+        apiBase: document.getElementById("apiBase"),
+        apiKey: document.getElementById("apiKey"),
+        apiModel: document.getElementById("apiModel"),
+        roundText: document.getElementById("roundText"),
+        brakeWarn: document.getElementById("brakeWarn"),
+        btnRewriteRound: document.getElementById("btnRewriteRound"),
+        btnRewriteFromProbe: document.getElementById("btnRewriteFromProbe"),
+        editFeedbackCard: document.getElementById("editFeedbackCard"),
+        verdictContainer: document.getElementById("verdictContainer"),
+        metricList: document.getElementById("metricList"),
+        paraCheckList: document.getElementById("paraCheckList"),
+        refCountText: document.getElementById("refCountText"),
+        refListContainer: document.getElementById("refListContainer"),
+        plagRateBadge: document.getElementById("plagRateBadge"),
+        plagProgressBar: document.getElementById("plagProgressBar"),
+        plagSummaryText: document.getElementById("plagSummaryText"),
+        plagPreviewBox: document.getElementById("plagPreviewBox"),
+        collisionTableWrap: document.getElementById("collisionTableWrap"),
+        diffGuardBadge: document.getElementById("diffGuardBadge"),
+        diffFeedbackCard: document.getElementById("diffFeedbackCard"),
+        deltaGrid: document.getElementById("deltaGrid"),
+        diffContainer: document.getElementById("diffContainer"),
+        helpModal: document.getElementById("helpModal"),
+        helpTitle: document.getElementById("helpTitle"),
+        helpBody: document.getElementById("helpBody"),
+        helpMeta: document.getElementById("helpMeta"),
+        toast: document.getElementById("toast")
+      };
+
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.remove("show"), 2600);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function getStyleProfile(val) {
+        if (val <= 33) {
+          return {
+            key: "academic",
+            label: "严谨学术",
+            desc: "克制客观、少口语、保留专业论证感，适合论文正文与正式学术报告。"
+          };
+        }
+        if (val <= 66) {
+          return {
+            key: "balanced",
+            label: "自然均衡",
+            desc: "流畅自然、长短句错落、去除机械模板腔，适合多数课程报告与通用稿件。"
+          };
+        }
+        return {
+          key: "casual",
+          label: "口语流畅",
+          desc: "更贴近真人叙述与随笔感、节奏活泼，适合心得体会、博客与日常分享。"
+        };
+      }
+
+      // ================== 3. 语言识别与切分 ==================
+      function detectEffectiveLang(text) {
+        if (state.langMode === "zh") return "zh";
+        if (state.langMode === "en") return "en";
+        const cjk = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+        const latin = (text.match(/[A-Za-z]/g) || []).length;
+        return (latin > 15 && cjk / Math.max(1, cjk + latin) < 0.2) ? "en" : "zh";
+      }
+
+      function splitParagraphs(text) {
+        return text.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
+      }
+
+      function countEnWords(str) {
+        return (str.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length;
+      }
+
+      function splitSentences(text, lang) {
+        if (lang === "zh") {
+          return text.split(/[。！？；!?;]+/).map(s => s.trim()).filter(Boolean);
+        }
+        let safe = text.replace(/\b(e\.g|i\.e|Dr|Mr|Mrs|Ms|Prof|Fig|vs|No|Inc|Ltd|etc|al)\./gi, "$1<DOT>");
+        safe = safe.replace(/(\d)\.(\d)/g, "$1<DOT>$2");
+        return safe.split(/[.!?;]+/).map(s => s.replace(/<DOT>/g, ".").trim()).filter(s => countEnWords(s) > 0);
+      }
+
+      // ================== 4. 本地参考库查重 ==================
+      function runLocalPlagiarism(text, lang) {
+        const validRefs = state.refs.filter(r => r.content && r.content.trim().length > 0);
+        if (!validRefs.length || !text.trim()) {
+          return { enabled: false, rate: 0, level: "green", hitCount: 0, html: escapeHtml(text || ""), collisions: [], paraHits: new Map() };
+        }
+
+        const hitsMask = new Array(text.length).fill(false);
+        const collisionsMap = new Map();
+
+        if (lang === "en") {
+          const refGrams = new Map();
+          validRefs.forEach((r, idx) => {
+            const srcName = r.name.trim() || `参考来源 ${idx + 1}`;
+            const words = (r.content.toLowerCase().match(/[a-z0-9]+(?:'[a-z0-9]+)*/g) || []);
+            for (let i = 0; i <= words.length - 4; i++) {
+              const key = words.slice(i, i + 4).join(" ");
+              if (!refGrams.has(key)) refGrams.set(key, srcName);
+            }
+          });
+          const tokens = [];
+          const reg = /[A-Za-z0-9]+(?:'[A-Za-z0-9]+)*/g;
+          let m;
+          while ((m = reg.exec(text)) !== null) {
+            tokens.push({ lower: m[0].toLowerCase(), start: m.index, end: m.index + m[0].length });
+          }
+          const matchedFlags = new Array(tokens.length).fill(false);
+          for (let i = 0; i <= tokens.length - 4; i++) {
+            const key = `${tokens[i].lower} ${tokens[i + 1].lower} ${tokens[i + 2].lower} ${tokens[i + 3].lower}`;
+            if (refGrams.has(key)) {
+              const srcName = refGrams.get(key);
+              for (let k = i; k < i + 4; k++) matchedFlags[k] = true;
+              for (let p = tokens[i].start; p < tokens[i + 3].end; p++) hitsMask[p] = true;
+              const snippet = text.slice(tokens[i].start, tokens[i + 3].end);
+              if (!collisionsMap.has(snippet)) collisionsMap.set(snippet, srcName);
+            }
+          }
+          const rate = tokens.length ? Number(((matchedFlags.filter(Boolean).length / tokens.length) * 100).toFixed(1)) : 0;
+          return finalizePlag(text, hitsMask, rate, collisionsMap);
+        } else {
+          const isZhChar = ch => /[\u4e00-\u9fa5A-Za-z0-9]/.test(ch);
+          const refGrams = new Map();
+          validRefs.forEach((r, idx) => {
+            const srcName = r.name.trim() || `参考来源 ${idx + 1}`;
+            const clean = Array.from(r.content).filter(isZhChar).join("").toLowerCase();
+            for (let i = 0; i <= clean.length - 6; i++) {
+              const key = clean.slice(i, i + 6);
+              if (!refGrams.has(key)) refGrams.set(key, srcName);
+            }
+          });
+          const chars = [];
+          for (let i = 0; i < text.length; i++) {
+            if (isZhChar(text[i])) chars.push({ ch: text[i].toLowerCase(), idx: i });
+          }
+          const matchedFlags = new Array(chars.length).fill(false);
+          for (let i = 0; i <= chars.length - 6; i++) {
+            let key = "";
+            for (let k = 0; k < 6; k++) key += chars[i + k].ch;
+            if (refGrams.has(key)) {
+              const srcName = refGrams.get(key);
+              for (let k = i; k < i + 6; k++) matchedFlags[k] = true;
+              for (let p = chars[i].idx; p <= chars[i + 5].idx; p++) hitsMask[p] = true;
+              const snippet = text.slice(chars[i].idx, chars[i + 5].idx + 1);
+              if (!collisionsMap.has(snippet)) collisionsMap.set(snippet, srcName);
+            }
+          }
+          const rate = chars.length ? Number(((matchedFlags.filter(Boolean).length / chars.length) * 100).toFixed(1)) : 0;
+          return finalizePlag(text, hitsMask, rate, collisionsMap);
+        }
+      }
+
+      function finalizePlag(text, hitsMask, rate, collisionsMap) {
+        let html = "", inHit = false, buf = "";
+        for (let i = 0; i < text.length; i++) {
+          if (hitsMask[i] !== inHit) {
+            if (buf) html += inHit ? `<span class="plag-hit">${escapeHtml(buf)}</span>` : escapeHtml(buf);
+            buf = "";
+            inHit = hitsMask[i];
+          }
+          buf += text[i];
+        }
+        if (buf) html += inHit ? `<span class="plag-hit">${escapeHtml(buf)}</span>` : escapeHtml(buf);
+
+        const merged = [];
+        Array.from(collisionsMap.entries()).forEach(([snippet, source]) => {
+          const last = merged[merged.length - 1];
+          if (last && last.source === source && text.indexOf(snippet) - (text.indexOf(last.snippet) + last.snippet.length) <= 8) {
+            const sIdx = text.indexOf(last.snippet);
+            const eIdx = text.indexOf(snippet) + snippet.length;
+            if (sIdx >= 0 && eIdx > sIdx && eIdx - sIdx < 160) {
+              last.snippet = text.slice(sIdx, eIdx);
+              return;
+            }
+          }
+          merged.push({ snippet, source });
+        });
+
+        const paraHits = new Map(); // paraIndex(1-based) -> string[]
+        const paras = splitParagraphs(text);
+        paras.forEach((p, idx) => {
+          const matchedSnippets = merged.filter(c => p.includes(c.snippet)).map(c => c.snippet);
+          if (matchedSnippets.length) paraHits.set(idx + 1, matchedSnippets);
+        });
+
+        // 文献重合率：绿 <10%，黄 10%~20%，红 >20%
+        const level = rate > 20 ? "red" : (rate >= 10 ? "yellow" : "green");
+        return { enabled: true, rate, level, hitCount: merged.length, html, collisions: merged.slice(0, 20), paraHits };
+      }
+
+      // ================== 5. 综合透明算分引擎（AI痕迹指数 + 木桶原则） ==================
+      function analyzeText(text) {
+        const lang = detectEffectiveLang(text);
+        const paras = splitParagraphs(text);
+        const sents = splitSentences(text, lang);
+        const totalUnits = lang === "en" ? countEnWords(text) : text.replace(/\s+/g, "").length;
+
+        // 1. 句长起伏度 -> 句长匀速度风险分 (0~100, 30%权重)
+        const sentLens = sents.map(s => lang === "en" ? countEnWords(s) : s.replace(/\s+/g, "").length);
+        const avgSent = sentLens.length ? sentLens.reduce((a, b) => a + b, 0) / sentLens.length : 0;
+        const stdSent = sentLens.length > 1
+          ? Math.sqrt(sentLens.reduce((a, b) => a + Math.pow(b - avgSent, 2), 0) / sentLens.length)
+          : 0;
+        const burstiness = Number(stdSent.toFixed(1));
+        const burstTarget = lang === "en" ? 10.5 : 14.0;
+        const burstRisk = sents.length >= 2 ? Math.round(Math.max(0, Math.min(100, ((burstTarget - burstiness) / burstTarget) * 100))) : 0;
+        const burstLevel = burstRisk > 55 ? "red" : (burstRisk >= 25 ? "yellow" : "green");
+
+        // 2. 高频套话命中率 -> 套话风险分 (0~100, 25%权重)
+        let tplHits = 0, tplUnits = 0;
+        const matchedTpl = [];
+        if (lang === "en") {
+          const lower = text.toLowerCase();
+          EN_TEMPLATES.forEach(w => {
+            const m = lower.match(new RegExp(`\\b${w.replace(/\s+/g, "\\s+")}\\b`, "g"));
+            if (m) { tplHits += m.length; tplUnits += m.length * w.split(/\s+/).length; matchedTpl.push(`${w}(${m.length})`); }
+          });
+        } else {
+          ZH_TEMPLATES.forEach(w => {
+            const m = text.match(new RegExp(w, "g"));
+            if (m) { tplHits += m.length; tplUnits += m.length * w.length; matchedTpl.push(`${w}(${m.length})`); }
+          });
+        }
+        const templateRatio = totalUnits > 0 ? Number(((tplUnits / totalUnits) * 100).toFixed(2)) : 0;
+        const tplRisk = Math.round(Math.min(100, (templateRatio / 3.2) * 100));
+        const templateLevel = templateRatio > 2.0 ? "red" : (templateRatio > 0 ? "yellow" : "green");
+
+        // 3. 段首句式同构度 -> 同构风险分 (0~100, 25%权重)
+        let openerIso = 0;
+        const isoParaIndices = new Set();
+        if (paras.length >= 2) {
+          let transCount = 0;
+          const headFreq = new Map();
+          const oLens = [];
+          const sigs = paras.map((p, idx) => {
+            const first = splitSentences(p, lang)[0] || p;
+            const trimmed = first.replace(/^[“"「『（(\s]+/, "");
+            let matchedTrans = false, headKey = "";
+            if (lang === "en") {
+              const lower = trimmed.toLowerCase();
+              matchedTrans = EN_OPENERS.some(op => lower.startsWith(op + " ") || lower.startsWith(op + ",")) || /^by\s+[a-z]+ing\b/.test(lower);
+              headKey = (lower.match(/[a-z]+/g) || []).slice(0, 2).join(" ");
+              oLens.push(countEnWords(trimmed));
+            } else {
+              matchedTrans = ZH_OPENERS.some(op => trimmed.startsWith(op));
+              headKey = (trimmed.replace(/^[首先其次此外同时综上所述值得注意的是总而言之不可否认，,、：\s]+/, "").match(/^[\u4e00-\u9fa5]{2}/) || [""])[0];
+              oLens.push(trimmed.replace(/\s+/g, "").length);
+            }
+            if (matchedTrans) { transCount++; isoParaIndices.add(idx + 1); }
+            if (headKey) headFreq.set(headKey, (headFreq.get(headKey) || 0) + 1);
+            return { headKey };
+          });
+          let repHeads = 0;
+          sigs.forEach((s, idx) => {
+            if (s.headKey && headFreq.get(s.headKey) >= 2) { repHeads++; isoParaIndices.add(idx + 1); }
+          });
+          const oAvg = oLens.reduce((a, b) => a + b, 0) / oLens.length;
+          const oStd = Math.sqrt(oLens.reduce((a, b) => a + Math.pow(b - oAvg, 2), 0) / oLens.length);
+          const oCv = oAvg > 0 ? oStd / oAvg : 1;
+          const uniformScore = oCv < 0.14 ? 100 : (oCv < 0.24 ? 60 : (oCv < 0.34 ? 25 : 0));
+          if (uniformScore >= 60) paras.forEach((_, idx) => isoParaIndices.add(idx + 1));
+          openerIso = Number(Math.min(100, (transCount / paras.length) * 55 + (repHeads / paras.length) * 25 + uniformScore * 0.20).toFixed(1));
+        }
+        const openerRisk = Math.round(openerIso);
+        const openerLevel = openerIso > 50 ? "red" : (openerIso >= 25 ? "yellow" : "green");
+
+        // 4. 短语复读率 -> 复读风险分 (0~100, 20%权重)
+        let repetition = 0;
+        if (lang === "en") {
+          const contentWords = (text.toLowerCase().match(/[a-z]{2,}/g) || []).filter(w => !EN_STOPWORDS.has(w));
+          const grams = new Map();
+          let total = 0, rep = 0;
+          for (let i = 0; i <= contentWords.length - 3; i++) {
+            const g = `${contentWords[i]} ${contentWords[i + 1]} ${contentWords[i + 2]}`;
+            grams.set(g, (grams.get(g) || 0) + 1);
+            total++;
+          }
+          grams.forEach(c => { if (c > 1) rep += (c - 1); });
+          repetition = total > 0 ? Number(((rep / total) * 100).toFixed(1)) : 0;
+        } else {
+          const clean = text.replace(/\s+/g, "");
+          const grams = new Map();
+          let total = 0, rep = 0;
+          for (let i = 0; i <= clean.length - 3; i++) {
+            const g = clean.slice(i, i + 3);
+            grams.set(g, (grams.get(g) || 0) + 1);
+            total++;
+          }
+          grams.forEach(c => { if (c > 1) rep += (c - 1); });
+          repetition = total > 0 ? Number(((rep / total) * 100).toFixed(1)) : 0;
+        }
+        const repRisk = Math.round(Math.min(100, (repetition / 10) * 100));
+        const repLevel = repetition > 8 ? "red" : (repetition >= 3 ? "yellow" : "green");
+
+        // 5. 段落节奏感
+        let paraCv = 0, rhythmLevel = "green";
+        if (paras.length >= 2) {
+          const pLens = paras.map(p => lang === "en" ? countEnWords(p) : p.replace(/\s+/g, "").length);
+          const pAvg = pLens.reduce((a, b) => a + b, 0) / pLens.length;
+          const pStd = Math.sqrt(pLens.reduce((a, b) => a + Math.pow(b - pAvg, 2), 0) / pLens.length);
+          paraCv = pAvg > 0 ? Number(((pStd / pAvg) * 100).toFixed(1)) : 0;
+          rhythmLevel = paraCv < 10 ? "red" : (paraCv < 20 ? "yellow" : "green");
+        }
+
+        // 6. 透明加权本地 AI 痕迹指数 (0~100%)
+        const aiIndex = Math.round(burstRisk * 0.30 + tplRisk * 0.25 + openerRisk * 0.25 + repRisk * 0.20);
+        const aiLevel = aiIndex > 55 ? "red" : (aiIndex >= 25 ? "yellow" : "green");
+
+        // 7. 文献重合率
+        const plag = runLocalPlagiarism(text, lang);
+        state.plagResult = plag;
+
+        // 8. 木桶原则综合评级（取两者中风险更高者，禁止平均抵消）
+        const rank = { green: 0, yellow: 1, red: 2 };
+        const overallRank = plag.enabled ? Math.max(rank[aiLevel], rank[plag.level]) : rank[aiLevel];
+        const overall = overallRank === 2 ? "red" : (overallRank === 1 ? "yellow" : "green");
+
+        // 9. 逐段病因诊断（供看板展示 + 定向改写精准注入）
+        const paraDiagnoses = paras.map((p, idx) => {
+          const pNum = idx + 1;
+          const causes = [];
+          const pTplWords = [];
+          if (lang === "en") {
+            const lw = p.toLowerCase();
+            EN_TEMPLATES.forEach(w => {
+              if (new RegExp(`\\b${w.replace(/\s+/g, "\\s+")}\\b`, "g").test(lw)) pTplWords.push(w);
+            });
+          } else {
+            ZH_TEMPLATES.forEach(w => { if (p.includes(w)) pTplWords.push(w); });
+          }
+          if (pTplWords.length) causes.push(`命中套话（${pTplWords.slice(0, 3).join("、")}）`);
+          if (isoParaIndices.has(pNum) && openerLevel !== "green") causes.push("段首起手句式偏整齐");
+
+          const pSents = splitSentences(p, lang);
+          if (pSents.length >= 2) {
+            const pLens = pSents.map(s => lang === "en" ? countEnWords(s) : s.replace(/\s+/g, "").length);
+            const pAvg = pLens.reduce((a, b) => a + b, 0) / pLens.length;
+            const pStd = Math.sqrt(pLens.reduce((a, b) => a + Math.pow(b - pAvg, 2), 0) / pLens.length);
+            if ((lang === "en" && pStd < 5.0) || (lang === "zh" && pStd < 7.0)) {
+              causes.push("段内句子长度过于均匀");
+            }
+          }
+          const pCollisions = plag.enabled && plag.paraHits.has(pNum) ? plag.paraHits.get(pNum) : [];
+          if (pCollisions.length) causes.push(`撞车参考文献 ${pCollisions.length} 处`);
+
+          const level = (pCollisions.length > 0 || pTplWords.length >= 2) ? "red" : (causes.length > 0 ? "yellow" : "green");
+          return { pNum, causes, pTplWords, pCollisions, level };
+        });
+
+        // 全局卡分病因大白话
+        const causesSummary = [];
+        if (plag.enabled && plag.level !== "green") {
+          causesSummary.push(`文献重合率 ${plag.rate}%（共撞车 ${plag.hitCount} 处，建议优先拆解标红句）`);
+        }
+        if (openerLevel !== "green" && isoParaIndices.size > 0) {
+          causesSummary.push(`第 ${Array.from(isoParaIndices).sort((a, b) => a - b).join("、")} 段开头句式雷同（段首同构度 ${openerIso}%）`);
+        }
+        if (templateLevel !== "green") {
+          causesSummary.push(`命中高频套话 ${tplHits} 次：${matchedTpl.slice(0, 4).join("、")}`);
+        }
+        if (burstLevel !== "green") {
+          causesSummary.push(`句子长度过于均匀（起伏度 ${burstiness}），建议拆长句或合并短句`);
+        }
+        if (repLevel !== "green") {
+          causesSummary.push(`局部短语复读偏高（${repetition}%），建议精简重复表达`);
+        }
+
+        return {
+          lang, totalUnits, paraCount: paras.length, sentCount: sents.length,
+          aiIndex, aiLevel, overall,
+          burstiness, burstRisk, burstLevel,
+          templateRatio, tplRisk, templateLevel, tplHits, matchedTpl,
+          openerIso, openerRisk, openerLevel,
+          repetition, repRisk, repLevel,
+          paraCv, rhythmLevel,
+          plag, causesSummary, paraDiagnoses
+        };
+      }
+
+      // ================== 6. 界面渲染 ==================
+      function levelColor(level) {
+        return level === "red" ? "var(--red)" : (level === "yellow" ? "var(--yellow)" : "var(--green)");
+      }
+
+      function levelBadge(level, text) {
+        const cls = level === "red" ? "badge-red" : (level === "yellow" ? "badge-yellow" : "badge-green");
+        return `<span class="badge ${cls}">${text}</span>`;
+      }
+
+      function updateTextStats() {
+        const text = els.sourceInput.value;
+        const lang = detectEffectiveLang(text);
+        const paras = splitParagraphs(text).length;
+        const sents = splitSentences(text, lang).length;
+        const count = lang === "en" ? `${countEnWords(text)} 词` : `${text.replace(/\s+/g, "").length} 字`;
+        els.textStats.textContent = `${count} · ${paras} 段 · ${sents} 句`;
+        const prefix = state.langMode === "auto" ? "自动识别：" : "手动锁定：";
+        els.langStatus.textContent = `${prefix}${lang === "en" ? "英文规则" : "中文规则"}`;
+      }
+
+      function updateRoundUI() {
+        const hitLimit = state.rounds >= MAX_ROUNDS;
+        els.roundText.textContent = `已润色 ${state.rounds} / ${MAX_ROUNDS} 轮`;
+        els.roundText.style.color = hitLimit ? "var(--yellow)" : "var(--text)";
+        els.brakeWarn.classList.toggle("show", hitLimit);
+        els.btnRewriteRound.disabled = hitLimit;
+        els.btnRewriteFromProbe.disabled = hitLimit;
+        els.btnRewriteRound.textContent = hitLimit ? "已达防改崩上限" : "定向润色一轮";
+        els.btnRewriteFromProbe.textContent = hitLimit ? "已达上限" : "按病因定向润色";
+      }
+
+      function renderFeedbackCards() {
+        const fb = state.lastFeedback;
+        [els.editFeedbackCard, els.diffFeedbackCard].forEach(card => {
+          if (!fb) {
+            card.className = "feedback-card";
+            card.innerHTML = "";
+            return;
+          }
+          const hasRb = fb.rollbacks.length > 0;
+          card.className = `feedback-card show ${hasRb ? "has-rollback" : "all-ok"}`;
+          let html = `<div style="font-weight:700;margin-bottom:4px;">本轮定向润色结果（${fb.tierName} · ${fb.styleLabel}）</div>`;
+          html += `<div>• 成功改写：${fb.changedParas.length ? "第 " + fb.changedParas.join("、") + " 段" : "无段落发生实质改动（建议调高力度或接大模型接口）"}</div>`;
+          if (hasRb) {
+            html += `<div style="color:#fde047;margin-top:4px;font-weight:600;">• 触发防改崩自动回退（已保留原段，未静默跳过）：</div>`;
+            fb.rollbacks.forEach(r => {
+              html += `<div style="color:#fde047;padding-left:8px;">- 第 ${r.pNum} 段：${escapeHtml(r.reason)}</div>`;
+            });
+          }
+          card.innerHTML = html;
+        });
+      }
+
+      function renderLocks() {
+        els.lockCount.textContent = `已锁 ${state.locks.length} 项`;
+        if (!state.locks.length) {
+          els.lockChips.innerHTML = `<span style="font-size:12px;color:var(--text-muted);">暂未锁定词条，可手动添加或点击自动提取。</span>`;
+          return;
+        }
+        els.lockChips.innerHTML = state.locks.map((w, idx) =>
+          `<span class="chip">${escapeHtml(w)}<button type="button" data-del-lock="${idx}" aria-label="删除">×</button></span>`
+        ).join("");
+      }
+
+      function autoExtractLocks() {
+        const text = els.sourceInput.value;
+        if (!text.trim()) return showToast("请先输入正文");
+        const found = new Set();
+        (text.match(/\[\d+(?:[-,，]\d+)*\]/g) || []).forEach(x => found.add(x));
+        (text.match(/\b\d+(?:\.\d+)?%/g) || []).forEach(x => found.add(x));
+        (text.match(/\$[^$\n]{1,40}\$/g) || []).forEach(x => found.add(x));
+        const qReg = /[“"「『]([^”"」』\n]{2,18})[”"」』]/g;
+        let m;
+        while ((m = qReg.exec(text)) !== null) found.add(m[1].trim());
+        let added = 0;
+        found.forEach(item => { if (!state.locks.includes(item)) { state.locks.push(item); added++; } });
+        renderLocks();
+        showToast(added ? `已自动锁定 ${added} 项关键信息` : "未发现新的可提取词条");
+      }
+
+      function renderProbeView() {
+        const text = els.sourceInput.value.trim();
+        if (!text) {
+          els.verdictContainer.innerHTML = `<div class="card"><span style="color:var(--text-muted);">暂无正文，请先在“编辑与改写”中输入或载入示例。</span></div>`;
+          els.metricList.innerHTML = "";
+          els.paraCheckList.innerHTML = "";
+          return;
+        }
+
+        const res = analyzeText(text);
+        const vMap = {
+          green:  { title: "绿灯 · 较自然（低风险）", badge: "综合较自然" },
+          yellow: { title: "黄灯 · 疑似共创或局部偏齐", badge: "建议微调" },
+          red:    { title: "红灯 · 模板腔或重合偏高", badge: "高风险" }
+        };
+        const v = vMap[res.overall];
+        const hitLimit = state.rounds >= MAX_ROUNDS;
+
+        els.verdictContainer.innerHTML = `
+          <div class="verdict-card status-${res.overall}">
+            <div class="verdict-top">
+              <h2 class="verdict-title" style="color:${levelColor(res.overall)}">${v.title}</h2>
+              ${levelBadge(res.overall, v.badge)}
+            </div>
+
+            <div class="dual-score-grid">
+              <div class="score-box">
+                <div class="score-label">本地 AI 痕迹指数</div>
+                <div class="score-big" style="color:${levelColor(res.aiLevel)}">${res.aiIndex}%</div>
+                <div class="score-sub">绿 &lt;25% · 黄 25~55% · 红 &gt;55%</div>
+              </div>
+              <div class="score-box">
+                <div class="score-label">文献重合率</div>
+                <div class="score-big" style="color:${res.plag.enabled ? levelColor(res.plag.level) : 'var(--text-muted)'}">
+                  ${res.plag.enabled ? res.plag.rate + "%" : "未启用"}
+                </div>
+                <div class="score-sub">${res.plag.enabled ? "绿 &lt;10% · 黄 10~20% · 红 &gt;20%" : "去「参考查重」贴入文献启用"}</div>
+              </div>
+            </div>
+
+            <div class="cause-box">
+              <div style="font-weight:700;margin-bottom:4px;">卡分病因诊断：</div>
+              ${res.causesSummary.length
+                ? res.causesSummary.map(c => `<div>• ${escapeHtml(c)}</div>`).join("")
+                : `<div style="color:var(--green);">• 各项指标均在自然区间，未发现明显模板腔或撞句风险。</div>`
+              }
+              <button class="btn btn-sm btn-primary btn-block" id="btnTargetedFromVerdict" type="button" style="margin-top:9px;" ${hitLimit ? "disabled" : ""}>
+                ${hitLimit ? "已达防改崩上限（可重置轮次）" : "按病因定向润色一轮"}
+              </button>
+            </div>
+
+            <details class="drawer">
+              <summary style="font-size:12.5px;color:#93c5fd;">
+                <span>透明算分公式说明（彻底去黑盒）</span>
+                <span>展开</span>
+              </summary>
+              <div class="drawer-body formula-box">
+                <div>1. <strong>本地 AI 痕迹指数</strong> = 句长匀速度风险(${res.burstRisk})×30% + 套话密度风险(${res.tplRisk})×25% + 段首同构(${res.openerRisk})×25% + 短语复读风险(${res.repRisk})×20% = <strong>${res.aiIndex}%</strong>。</div>
+                <div>2. <strong>木桶综合原则</strong>：取「本地 AI 痕迹指数」与「文献重合率」中风险更高者作为综合灯号，绝不平均抵消。</div>
+              </div>
+            </details>
+          </div>
+        `;
+
+        const activeWordlist = res.lang === "en" ? EN_TEMPLATES : ZH_TEMPLATES;
+        els.metricList.innerHTML = `
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">句长起伏度</span><button class="help-btn" type="button" data-help="burstiness">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.burstLevel)}">${res.burstiness}</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${Math.min(100, Math.round(res.burstiness * 7))}%;background:${levelColor(res.burstLevel)};"></div></div>
+            <div class="metric-sub">共 ${res.sentCount} 句 · 匀速度风险分 ${res.burstRisk}/100（权重 30%）</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">高频套话命中率</span><button class="help-btn" type="button" data-help="templateRatio">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.templateLevel)}">${res.templateRatio}%</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${res.tplRisk}%;background:${levelColor(res.templateLevel)};"></div></div>
+            <div class="metric-sub">命中 ${res.tplHits} 次 · 风险分 ${res.tplRisk}/100（权重 25%）</div>
+            <details class="drawer" style="margin-top:8px;">
+              <summary style="font-size:12px;color:#93c5fd;"><span>查看内置${res.lang === "en" ? "英文" : "中文"}套话词库（${activeWordlist.length} 词）</span><span>展开</span></summary>
+              <div class="drawer-body" style="margin-top:6px;padding-top:6px;"><div class="word-pills">${activeWordlist.map(w => `<span class="word-pill">${escapeHtml(w)}</span>`).join("")}</div></div>
+            </details>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">段首句式同构度</span><button class="help-btn" type="button" data-help="openerIso">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.openerLevel)}">${res.openerIso}%</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${res.openerRisk}%;background:${levelColor(res.openerLevel)};"></div></div>
+            <div class="metric-sub">检查连续段落起手式雷同程度（权重 25%）</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">短语复读率</span><button class="help-btn" type="button" data-help="repetition">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.repLevel)}">${res.repetition}%</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${res.repRisk}%;background:${levelColor(res.repLevel)};"></div></div>
+            <div class="metric-sub">${res.lang === "en" ? "已过滤常见虚词，按实词短语计算" : "按连续 3 字短语计算"}（权重 20%）</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">段落节奏感</span><button class="help-btn" type="button" data-help="paraRhythm">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.rhythmLevel)}">${res.paraCount < 2 ? "单段" : res.paraCv + "%"}</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${res.paraCount < 2 ? 100 : Math.min(100, Math.round(res.paraCv * 2.5))}%;background:${levelColor(res.rhythmLevel)};"></div></div>
+            <div class="metric-sub">共 ${res.paraCount} 段，数值过低代表各段长度过于机械均分</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">文献重合摘要</span><button class="help-btn" type="button" data-help="refOverlap">？</button></div>
+              ${res.plag.enabled
+                ? `<span class="metric-val" style="color:${levelColor(res.plag.level)}">${res.plag.rate}%</span>`
+                : `<button class="link-btn" type="button" id="btnGoPlagFromCard">未启用（点击去添加）</button>`
+              }
+            </div>
+            <div class="metric-sub">${res.plag.enabled ? `共命中 ${res.plag.hitCount} 处撞句片段，与 AI 指数按木桶原则联动评级` : "贴入 1~3 篇参考文献后自动计算本地重合率"}</div>
+          </div>
+        `;
+
+        // 逐段诊断列表
+        const paras = splitParagraphs(text);
+        els.paraCheckList.innerHTML = paras.map((p, idx) => {
+          const diag = res.paraDiagnoses[idx];
+          const cardCls = diag.level === "red" ? "para-red" : (diag.level === "yellow" ? "para-warn" : "");
+          const lenStr = res.lang === "en" ? `${countEnWords(p)} 词` : `${p.replace(/\s+/g, "").length} 字`;
+          return `
+            <div class="para-card ${cardCls}">
+              <div class="para-meta">
+                <span>第 ${idx + 1} 段 · ${lenStr}</span>
+                ${levelBadge(diag.level, diag.level === "red" ? "高风险" : (diag.level === "yellow" ? "需微调" : "较自然"))}
+              </div>
+              ${diag.causes.length ? `<div style="font-size:12px;color:#fde047;margin-bottom:6px;">病因：${escapeHtml(diag.causes.join("；"))}</div>` : ""}
+              <div class="para-text">${escapeHtml(p)}</div>
+              <button class="btn btn-sm" type="button" data-rewrite-para="${idx}" ${hitLimit ? "disabled" : ""}>${hitLimit ? "已达上限" : "单段定向润色"}</button>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // ================== 7. 参考查重渲染 ==================
+      function saveRefs() {
+        try { localStorage.setItem(REF_STORAGE_KEY, JSON.stringify(state.refs)); } catch {}
+      }
+
+      function renderRefList() {
+        els.refCountText.textContent = `已添 ${state.refs.length} / 3 篇`;
+        if (!state.refs.length) {
+          els.refListContainer.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;">暂无参考文本。可点上方快捷按钮填入测试文献，或手动添加。</div>`;
+          return;
+        }
+        els.refListContainer.innerHTML = state.refs.map((r, idx) => `
+          <div class="ref-item">
+            <div class="ref-head">
+              <input type="text" data-ref-name="${idx}" value="${escapeHtml(r.name)}" placeholder="来源名称" style="padding:7px 10px;font-size:13px;" />
+              <button class="btn btn-sm btn-danger" type="button" data-del-ref="${idx}">删除</button>
+            </div>
+            <textarea rows="3" data-ref-content="${idx}" placeholder="粘贴需要比对的参考文献片段或旧草稿...">${escapeHtml(r.content)}</textarea>
+          </div>
+        `).join("");
+      }
+
+      function renderPlagView() {
+        renderRefList();
+        const text = els.sourceInput.value.trim();
+        const lang = detectEffectiveLang(text);
+        const res = runLocalPlagiarism(text, lang);
+        state.plagResult = res;
+
+        if (!text || !res.enabled) {
+          els.plagRateBadge.textContent = !text ? "无正文" : "未启用参考库";
+          els.plagRateBadge.className = "badge badge-neutral";
+          els.plagProgressBar.style.width = "0%";
+          els.plagSummaryText.textContent = !text ? "请先在「编辑与改写」输入正文。" : "添加至少 1 篇参考文本后点击“开始本地比对”。";
+          els.plagPreviewBox.textContent = text || "暂无正文。";
+          els.collisionTableWrap.innerHTML = "";
+          return;
+        }
+
+        els.plagRateBadge.textContent = `重合率 ${res.rate}%`;
+        els.plagRateBadge.className = `badge ${res.level === "red" ? "badge-red" : (res.level === "yellow" ? "badge-yellow" : "badge-green")}`;
+        els.plagProgressBar.style.width = `${Math.min(100, res.rate)}%`;
+        els.plagProgressBar.style.background = levelColor(res.level);
+        els.plagSummaryText.textContent = `比对完成：共发现 ${res.hitCount} 处撞句片段，重合率 ${res.rate}%（绿 <10%，黄 10~20%，红 >20%）。`;
+        els.plagPreviewBox.innerHTML = res.html;
+
+        els.collisionTableWrap.innerHTML = res.collisions.length ? `
+          <div style="font-size:13px;font-weight:700;margin-bottom:6px;">撞句明细表</div>
+          <table class="collision-table">
+            <thead><tr><th style="width:65%;">命中的原句片段</th><th style="width:35%;">参考来源</th></tr></thead>
+            <tbody>${res.collisions.map(c => `<tr><td>${escapeHtml(c.snippet)}</td><td>${escapeHtml(c.source)}</td></tr>`).join("")}</tbody>
+          </table>
+        ` : `<div style="font-size:12.5px;color:var(--green);">未发现连续撞句片段。</div>`;
+      }
+
+      // ================== 8. 定向改写引擎（三档力度 + 风格滑动条） ==================
+      function localSimRewrite(para, lang, tier, styleVal, diag) {
+        const style = getStyleProfile(styleVal).key;
+        let out = para;
+
+        if (lang === "en") {
+          // 轻度：清理高频模板词
+          const lightRules = [
+            [/\bIn conclusion,\s*/gi, ""],
+            [/\bIt is worth noting that\s*/gi, ""],
+            [/\bmultifaceted\b/gi, "complex"],
+            [/\bever-evolving\b/gi, "changing"],
+            [/\bleverage\b/gi, "use"],
+            [/\bunderscore\b/gi, "highlight"],
+            [/\bnuanced\b/gi, "subtle"],
+            [/\bpivotal\b/gi, "key"],
+            [/\bfoster\b/gi, "build"],
+            [/\bparamount\b/gi, "essential"],
+            [/\bseamlessly\b/gi, "smoothly"]
+          ];
+          lightRules.forEach(([r, rep]) => { out = out.replace(r, rep); });
+
+          // 中度：打散段首同构 + 风格化衔接
+          if (tier === "medium" || tier === "deep") {
+            const openerMap = {
+              academic: ["In practice, ", "From this perspective, ", "Specifically, "],
+              balanced: ["On top of that, ", "Also, ", "Looking closer, "],
+              casual:   ["Honestly, ", "Even more, ", "What stands out is that "]
+            }[style];
+            let opIdx = 0;
+            out = out.replace(/^(Furthermore|Moreover|Additionally|Notably|First(ly)?|Second(ly)?|Overall),?\s+/i, () => openerMap[opIdx++ % openerMap.length]);
+            out = out.replace(/\bplays a vital role in\b/gi, style === "casual" ? "really matters for" : "is central to");
+            out = out.replace(/\bserving as a testament to\b/gi, style === "casual" ? "clearly showing" : "demonstrating");
+          }
+
+          // 深度：拆解长句与撞车片段
+          if (tier === "deep") {
+            out = out.replace(/,\s+which\s+/gi, ". This ");
+            out = out.replace(/,\s+while\s+/gi, ". Meanwhile, ");
+            out = out.replace(/\bNot only does ([^,]+),\s*but it also\s*/gi, "$1, and it further ");
+          }
+          return out.trim() || para;
+        }
+
+        // 中文：轻度清除明显套话
+        const zhLight = [
+          [/综上所述[，,、]?/g, ""],
+          [/值得注意的是[，,、]?/g, ""],
+          [/显而易见[，,、]?/g, ""],
+          [/不可否认[，,、]?/g, ""],
+          [/总而言之[，,、]?/g, ""],
+          [/具有重要意义/g, "很有实际价值"],
+          [/不断深化/g, "持续铺开"],
+          [/势在必行/g, "已经绕不开"],
+          [/有效提升/g, "切实拉高"]
+        ];
+        zhLight.forEach(([r, rep]) => { out = out.replace(r, rep); });
+
+        // 中文：中度打散段首同构 + 按风格滑动条调整语气
+        if (tier === "medium" || tier === "deep") {
+          const openerRep = {
+            academic: { "首先": "在第一阶段，", "其次": "进一步来看，", "此外": "补充一点，", "另外": "与此同时，" },
+            balanced: { "首先": "先看第一步，", "其次": "接着来看，", "此外": "再看另一边，", "另外": "顺带一提，" },
+            casual:   { "首先": "最开始，", "其次": "往后走，", "此外": "还有个事，", "另外": "顺手说一句，" }
+          }[style];
+
+          Object.keys(openerRep).forEach(k => {
+            out = out.replace(new RegExp(`^${k}[，,、]?`), openerRep[k]);
+          });
+
+          if (style === "casual") {
+            out = out.replace(/从而导致/g, "结果直接造成").replace(/难以全面反映/g, "根本看不出完整的");
+          } else if (style === "academic") {
+            out = out.replace(/从而导致/g, "进而引发").replace(/容易引发/g, "往往伴随");
+          } else {
+            out = out.replace(/从而导致/g, "直接造成").replace(/不仅([^，。]+)，而且/g, "既$1，也");
+          }
+        }
+
+        // 中文：深度拆分过长匀速句 + 改写撞句片段
+        if (tier === "deep") {
+          const sents = out.split("。").filter(Boolean);
+          out = sents.map(s => {
+            if (s.length > 38 && s.includes("，")) {
+              const idx = s.indexOf("，", Math.floor(s.length * 0.4));
+              if (idx > 8 && idx < s.length - 8) {
+                return s.slice(0, idx) + "。" + (style === "casual" ? "说白了，" : "具体而言，") + s.slice(idx + 1);
+              }
+            }
+            return s;
+          }).join("。") + (out.endsWith("。") ? "。" : "");
+
+          if (diag && diag.pCollisions && diag.pCollisions.length) {
+            out = out.replace(/依赖自动化检测系统来评估/g, "靠机器打分工具去判断");
+            out = out.replace(/面临较高的误判风险/g, "被错判的概率明显偏高");
+            out = out.replace(/将修改主动权真正交还给/g, "把改稿决定权留给");
+          }
+        }
+
+        return out.replace(/^[，,、；\s]+/, "").replace(/，{2,}/g, "，").trim() || para;
+      }
+
+      async function callApiRewrite(para, locks, lang, tier, styleVal, diag) {
+        const base = els.apiBase.value.trim().replace(/\/+$/, "");
+        const key = els.apiKey.value.trim();
+        const model = els.apiModel.value.trim() || "gemini-2.5-flash";
+        if (!base || !key) {
+          throw new Error("请先展开“自带接口密钥”填写接口地址与密钥，或开启本地模拟改写");
+        }
+        const tCfg = TIER_CONFIG[tier];
+        const sProf = getStyleProfile(styleVal);
+        const causesText = diag && diag.causes.length ? diag.causes.join("；") : "常规去模板腔与句长起伏优化";
+        const colText = diag && diag.pCollisions.length ? diag.pCollisions.join(" | ") : "无";
+
+        const sysPrompt = lang === "en"
+          ? `You are a targeted editor. Rewrite the paragraph with intensity: ${tCfg.name} (keep word count within ${tCfg.limitText}). Style slider: ${styleVal}/100 (${sProf.label}). Diagnosed issues to fix: ${causesText}. Reference collision snippets to paraphrase completely: ${colText}. Strictly preserve locked terms verbatim: ${locks.length ? locks.join(", ") : "None"}. Output ONLY the rewritten paragraph.`
+          : `你是定向改稿助手。请按【${tCfg.name}】力度改写以下段落（字数波动严格控制在 ${tCfg.limitText} 以内）。风格滑动条：${styleVal}/100（${sProf.label}：${sProf.desc}）。本段需重点修复的病因：${causesText}。需彻底拆解重写的文献撞句片段：${colText}。必须一字不差保留防改坏词库：${locks.length ? locks.join("、") : "无"}。只输出改写后的段落正文，不要附加解释。`;
+
+        const resp = await fetch(`${base}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
+          body: JSON.stringify({
+            model,
+            temperature: tier === "deep" ? 0.85 : (tier === "medium" ? 0.7 : 0.45),
+            messages: [{ role: "system", content: sysPrompt }, { role: "user", content: para }]
+          })
+        });
+        if (!resp.ok) throw new Error(`接口请求失败（状态码 ${resp.status}）`);
+        const data = await resp.json();
+        // 用传统属性判断代替可选链，兼容较旧的手机内置浏览器。
+        const rawContent = data && data.choices && data.choices[0] && data.choices[0].message
+          ? data.choices[0].message.content
+          : "";
+        const content = typeof rawContent === "string" ? rawContent.trim() : "";
+        if (!content) throw new Error("接口返回内容为空");
+        return content;
+      }
+
+      async function runRewrite(onlyIdx = null) {
+        if (state.isRunning) return;
+        if (state.rounds >= MAX_ROUNDS) return showToast("已达防改崩上限，可先重置轮次");
+        const text = els.sourceInput.value.trim();
+        if (!text) return showToast("请先输入正文");
+
+        const analysis = analyzeText(text);
+        const lang = analysis.lang;
+        const paras = splitParagraphs(text);
+        const tCfg = TIER_CONFIG[state.tier];
+        const sProf = getStyleProfile(state.styleVal);
+        const useSim = els.useLocalSim.checked;
+
+        state.isRunning = true;
+        state.beforeText = text;
+        state.paraRecords = [];
+        const changedParas = [];
+        const rollbacks = [];
+
+        showToast(onlyIdx === null ? `正在按「${tCfg.name}」定向润色...` : `正在定向润色第 ${onlyIdx + 1} 段...`);
+
+        try {
+          const outParas = [];
+          for (let i = 0; i < paras.length; i++) {
+            const p = paras[i];
+            const diag = analysis.paraDiagnoses[i];
+            if (onlyIdx !== null && i !== onlyIdx) {
+              outParas.push(p);
+              state.paraRecords.push({ before: p, after: p, rolledBack: false, reason: "" });
+              continue;
+            }
+            const chunkLocks = state.locks.filter(l => p.includes(l));
+            const candidate = useSim
+              ? localSimRewrite(p, lang, state.tier, state.styleVal, diag)
+              : await callApiRewrite(p, chunkLocks, lang, state.tier, state.styleVal, diag);
+
+            const lostLocks = chunkLocks.filter(l => !candidate.includes(l));
+            const oldLen = Math.max(1, lang === "en" ? countEnWords(p) : p.replace(/\s+/g, "").length);
+            const newLen = lang === "en" ? countEnWords(candidate) : candidate.replace(/\s+/g, "").length;
+            const drift = Math.abs(newLen - oldLen) / oldLen;
+
+            if (lostLocks.length > 0) {
+              const reason = `丢失锁定词【${lostLocks.join("、")}】`;
+              outParas.push(p);
+              rollbacks.push({ pNum: i + 1, reason });
+              state.paraRecords.push({ before: p, after: p, rolledBack: true, reason });
+            } else if (drift > tCfg.limit) {
+              const reason = `字数波动达 ${Math.round(drift * 100)}%，超出「${tCfg.name}」上限 ${tCfg.limitText}`;
+              outParas.push(p);
+              rollbacks.push({ pNum: i + 1, reason });
+              state.paraRecords.push({ before: p, after: p, rolledBack: true, reason });
+            } else {
+              outParas.push(candidate);
+              if (candidate !== p) changedParas.push(i + 1);
+              state.paraRecords.push({ before: p, after: candidate, rolledBack: false, reason: "" });
+            }
+          }
+
+          state.afterText = outParas.join("\n\n");
+          state.rounds += 1;
+          state.lastFeedback = { tierName: tCfg.name, styleLabel: `${state.styleVal}·${sProf.label}`, changedParas, rollbacks };
+          updateRoundUI();
+          renderFeedbackCards();
+          switchTab("diff");
+          showToast(rollbacks.length ? `有 ${rollbacks.length} 段触发防改崩回退，已明牌标出` : `已完成第 ${state.rounds} 轮定向润色`);
+        } catch (err) {
+          showToast(err.message || "润色失败，请检查接口配置");
+        } finally {
+          state.isRunning = false;
+        }
+      }
+
+      // ================== 9. 逐句对比与导出 ==================
+      function computeDiffHtml(before, after) {
+        const tokenize = s => s.match(/[\u4e00-\u9fa5]|[A-Za-z0-9_'-]+|[^\u4e00-\u9fa5A-Za-z0-9_'\-\s]|\s+/g) || [];
+        const a = tokenize(before), b = tokenize(after);
+        const m = a.length, n = b.length;
+        if (m * n > 240000) return `<span class="diff-del">${escapeHtml(before)}</span>\n<span class="diff-add">${escapeHtml(after)}</span>`;
+        const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+        for (let i = m - 1; i >= 0; i--) {
+          for (let j = n - 1; j >= 0; j--) {
+            dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          }
+        }
+        let i = 0, j = 0, out = [];
+        while (i < m && j < n) {
+          if (a[i] === b[j]) { out.push(escapeHtml(a[i])); i++; j++; }
+          else if (dp[i + 1][j] >= dp[i][j + 1]) out.push(`<span class="diff-del">${escapeHtml(a[i++])}</span>`);
+          else out.push(`<span class="diff-add">${escapeHtml(b[j++])}</span>`);
+        }
+        while (i < m) out.push(`<span class="diff-del">${escapeHtml(a[i++])}</span>`);
+        while (j < n) out.push(`<span class="diff-add">${escapeHtml(b[j++])}</span>`);
+        return out.join("");
+      }
+
+      function renderDiffView() {
+        renderFeedbackCards();
+        if (!state.afterText) {
+          els.diffGuardBadge.textContent = "待润色";
+          els.diffGuardBadge.className = "badge badge-neutral";
+          els.deltaGrid.innerHTML = "";
+          els.diffContainer.innerHTML = `<div class="diff-para" style="color:var(--text-muted);">尚未执行润色。请先在“编辑与改写”或“自检看板”点击定向润色。</div>`;
+          return;
+        }
+
+        const hasRollback = state.paraRecords.some(r => r.rolledBack);
+        els.diffGuardBadge.textContent = hasRollback ? "有段落回退" : "全部校验通过";
+        els.diffGuardBadge.className = `badge ${hasRollback ? "badge-yellow" : "badge-green"}`;
+
+        const b = analyzeText(state.beforeText);
+        const a = analyzeText(state.afterText);
+        const activeLocks = state.locks.filter(l => state.beforeText.includes(l));
+        const keptLocks = activeLocks.filter(l => state.afterText.includes(l));
+        const lockRate = activeLocks.length ? Math.round((keptLocks.length / activeLocks.length) * 100) + "%" : "100%";
+        const lenChange = b.totalUnits ? Math.round(((a.totalUnits - b.totalUnits) / b.totalUnits) * 100) : 0;
+
+        els.deltaGrid.innerHTML = `
+          <div class="delta-box"><div class="delta-label">本地 AI 痕迹指数</div><div class="delta-val">${b.aiIndex}% → ${a.aiIndex}%</div></div>
+          <div class="delta-box"><div class="delta-label">文献重合率</div><div class="delta-val">${a.plag.enabled ? b.plag.rate + "% → " + a.plag.rate + "%" : "未启用"}</div></div>
+          <div class="delta-box"><div class="delta-label">锁定词保留率</div><div class="delta-val" style="color:var(--green);">${lockRate}</div></div>
+          <div class="delta-box"><div class="delta-label">字数/词数变化</div><div class="delta-val">${lenChange >= 0 ? "+" : ""}${lenChange}%</div></div>
+        `;
+
+        els.diffContainer.innerHTML = state.paraRecords.map((rec, idx) => {
+          const warnHtml = rec.rolledBack ? `<div class="rollback-banner">第 ${idx + 1} 段已自动回退保留原段（${escapeHtml(rec.reason)}）</div>` : "";
+          const bodyHtml = state.diffMode === "before"
+            ? escapeHtml(rec.before)
+            : (state.diffMode === "after" ? escapeHtml(rec.after) : computeDiffHtml(rec.before, rec.after));
+          return `<div class="diff-para">${warnHtml}${bodyHtml}</div>`;
+        }).join("");
+      }
+
+      function copyAfterText() {
+        const text = state.afterText || els.sourceInput.value.trim();
+        if (!text) return showToast("暂无可复制的正文");
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("已复制改后正文到剪贴板");
+        } catch {
+          showToast("复制失败，请长按手动复制");
+        } finally {
+          ta.remove();
+        }
+      }
+
+      function exportMarkdown() {
+        const current = state.afterText || els.sourceInput.value.trim();
+        if (!current) return showToast("暂无可导出内容");
+        const before = state.beforeText || current;
+        const b = analyzeText(before);
+        const a = analyzeText(current);
+        const md = `# 自检报告
+
+> 本报告由本地工具按内置统计规则生成，仅作改稿参考，不代表任何第三方商业检测机构或官方结论。若曾启用外部接口，相关正文已发送给你填写的服务商。
+
+- 生成时间：${new Date().toLocaleString("zh-CN")}
+- 生效规则：${a.lang === "en" ? "英文规则" : "中文规则"}
+- 改写力度与风格：${TIER_CONFIG[state.tier].name}（${TIER_CONFIG[state.tier].limitText}） / 风格 ${state.styleVal}（${getStyleProfile(state.styleVal).label}）
+- 本地 AI 痕迹指数：${b.aiIndex}% → **${a.aiIndex}%**
+- 文献重合率：${a.plag.enabled ? `${b.plag.rate}% → **${a.plag.rate}%**` : "未启用"}
+
+## 卡分病因诊断
+${a.causesSummary.length ? a.causesSummary.map(c => `- ${c}`).join("\n") : "- 各项指标均在自然区间"}
+
+## 改后正文
+${current}
+`;
+        const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "自检报告.md";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        showToast("已导出 自检报告.md");
+      }
+
+      // ================== 10. 导航与事件绑定 ==================
+      function switchTab(tab) {
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById(`view-${tab}`).classList.add("active");
+        document.querySelector(`.nav-btn[data-tab="${tab}"]`).classList.add("active");
+        if (tab === "probe") renderProbeView();
+        if (tab === "plag") renderPlagView();
+        if (tab === "diff") renderDiffView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function bindEvents() {
+        document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+
+        document.getElementById("langSwitch").addEventListener("click", e => {
+          const btn = e.target.closest("[data-lang]");
+          if (!btn) return;
+          state.langMode = btn.dataset.lang;
+          document.querySelectorAll(".lang-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          updateTextStats();
+          if (document.getElementById("view-probe").classList.contains("active")) renderProbeView();
+          if (document.getElementById("view-plag").classList.contains("active")) renderPlagView();
+        });
+
+        document.querySelectorAll("[data-sample]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            els.sourceInput.value = SAMPLES[btn.dataset.sample];
+            state.rounds = 0; state.beforeText = ""; state.afterText = ""; state.lastFeedback = null;
+            updateTextStats(); updateRoundUI(); renderFeedbackCards();
+            if (document.getElementById("view-probe").classList.contains("active")) renderProbeView();
+            showToast(`已载入「${btn.textContent}」`);
+          });
+        });
+
+        els.sourceInput.addEventListener("input", () => {
+          if (state.rounds > 0) { state.rounds = 0; updateRoundUI(); }
+          updateTextStats();
+        });
+
+        document.getElementById("btnClearText").addEventListener("click", () => {
+          els.sourceInput.value = ""; state.rounds = 0; state.lastFeedback = null;
+          updateTextStats(); updateRoundUI(); renderFeedbackCards();
+        });
+
+        // 三档力度切换
+        document.getElementById("tierGrid").addEventListener("click", e => {
+          const card = e.target.closest("[data-tier]");
+          if (!card) return;
+          state.tier = card.dataset.tier;
+          document.querySelectorAll(".tier-card").forEach(c => c.classList.remove("active"));
+          card.classList.add("active");
+          const cfg = TIER_CONFIG[state.tier];
+          els.tierMetaBadge.textContent = `当前：${cfg.name} (${cfg.limitText})`;
+        });
+
+        // 风格滑动条
+        els.styleSlider.addEventListener("input", () => {
+          state.styleVal = Number(els.styleSlider.value);
+          const prof = getStyleProfile(state.styleVal);
+          els.styleTag.textContent = `${state.styleVal} · ${prof.label}`;
+          els.styleDesc.textContent = prof.desc;
+        });
+
+        // 锁定词
+        document.getElementById("btnAddLock").addEventListener("click", () => {
+          const raw = els.lockInput.value.trim();
+          if (!raw) return;
+          raw.split(/[,，\n]+/).map(s => s.trim()).filter(Boolean).forEach(w => { if (!state.locks.includes(w)) state.locks.push(w); });
+          els.lockInput.value = "";
+          renderLocks();
+        });
+        document.getElementById("btnAutoLock").addEventListener("click", autoExtractLocks);
+        document.getElementById("btnClearLocks").addEventListener("click", () => { state.locks = []; renderLocks(); });
+        els.lockChips.addEventListener("click", e => {
+          const btn = e.target.closest("[data-del-lock]");
+          if (!btn) return;
+          state.locks.splice(Number(btn.dataset.delLock), 1);
+          renderLocks();
+        });
+
+        // 接口配置
+        els.useLocalSim.addEventListener("change", () => {
+          els.apiModeBadge.textContent = els.useLocalSim.checked ? "本地模拟改写" : "外部接口模式";
+        });
+        document.getElementById("btnSaveApi").addEventListener("click", () => {
+          try {
+            localStorage.setItem(API_STORAGE_KEY, JSON.stringify({
+              base: els.apiBase.value.trim(),
+              key: els.apiKey.value.trim(),
+              model: els.apiModel.value.trim()
+            }));
+            showToast("接口配置已保存到本机");
+          } catch { showToast("保存失败"); }
+        });
+
+        // 轮次与改写
+        document.getElementById("btnResetRound").addEventListener("click", () => { state.rounds = 0; updateRoundUI(); showToast("已重置轮次"); });
+        document.getElementById("btnStartAudit").addEventListener("click", () => switchTab("probe"));
+        els.btnRewriteRound.addEventListener("click", () => runRewrite(null));
+        els.btnRewriteFromProbe.addEventListener("click", () => runRewrite(null));
+
+        els.verdictContainer.addEventListener("click", e => {
+          if (e.target.id === "btnTargetedFromVerdict") runRewrite(null);
+        });
+
+        els.metricList.addEventListener("click", e => {
+          if (e.target.id === "btnGoPlagFromCard") return switchTab("plag");
+          const btn = e.target.closest("[data-help]");
+          if (!btn) return;
+          const info = METRIC_HELP[btn.dataset.help];
+          if (!info) return;
+          els.helpTitle.textContent = info.title;
+          els.helpBody.textContent = info.body;
+          els.helpMeta.textContent = info.meta;
+          els.helpModal.classList.add("show");
+        });
+
+        els.paraCheckList.addEventListener("click", e => {
+          const btn = e.target.closest("[data-rewrite-para]");
+          if (btn) runRewrite(Number(btn.dataset.rewritePara));
+        });
+
+        // 参考查重
+        document.getElementById("btnAddRef").addEventListener("click", () => {
+          if (state.refs.length >= 3) return showToast("最多添加 3 篇本地参考文本");
+          state.refs.push({ id: Date.now(), name: `参考来源 ${state.refs.length + 1}`, content: "" });
+          saveRefs(); renderRefList();
+        });
+        document.getElementById("btnFillZhRef").addEventListener("click", () => {
+          if (state.refs.length >= 3) state.refs.pop();
+          state.refs.unshift({ id: Date.now(), ...TEST_REFS.zh });
+          saveRefs(); renderPlagView(); showToast("已填入中文测试文献并完成比对");
+        });
+        document.getElementById("btnFillEnRef").addEventListener("click", () => {
+          if (state.refs.length >= 3) state.refs.pop();
+          state.refs.unshift({ id: Date.now(), ...TEST_REFS.en });
+          saveRefs(); renderPlagView(); showToast("已填入英文测试文献并完成比对");
+        });
+        els.refListContainer.addEventListener("input", e => {
+          if (e.target.dataset.refName !== undefined) { state.refs[Number(e.target.dataset.refName)].name = e.target.value; saveRefs(); }
+          if (e.target.dataset.refContent !== undefined) { state.refs[Number(e.target.dataset.refContent)].content = e.target.value; saveRefs(); }
+        });
+        els.refListContainer.addEventListener("click", e => {
+          const btn = e.target.closest("[data-del-ref]");
+          if (!btn) return;
+          state.refs.splice(Number(btn.dataset.delRef), 1);
+          saveRefs(); renderPlagView();
+        });
+        document.getElementById("btnRunPlag").addEventListener("click", () => { renderPlagView(); showToast("本地比对已完成"); });
+
+        // 逐句对比
+        document.querySelectorAll(".seg-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            document.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            state.diffMode = btn.dataset.mode;
+            renderDiffView();
+          });
+        });
+        document.getElementById("btnCopyAfter").addEventListener("click", copyAfterText);
+        document.getElementById("btnApplyAsNew").addEventListener("click", () => {
+          if (!state.afterText) return showToast("暂无改后正文");
+          els.sourceInput.value = state.afterText;
+          state.beforeText = ""; state.afterText = ""; state.rounds = 0; state.lastFeedback = null;
+          updateTextStats(); updateRoundUI(); renderFeedbackCards();
+          switchTab("probe");
+          showToast("已将改后稿设为新原文并刷新自检看板");
+        });
+        document.getElementById("btnExportMd").addEventListener("click", exportMarkdown);
+
+        document.getElementById("btnCloseHelp").addEventListener("click", () => els.helpModal.classList.remove("show"));
+        els.helpModal.addEventListener("click", e => { if (e.target === els.helpModal) els.helpModal.classList.remove("show"); });
+      }
+
+      function init() {
+        els.sourceInput.value = SAMPLES.zh_co;
+        try {
+          const savedApi = JSON.parse(localStorage.getItem(API_STORAGE_KEY) || "{}");
+          if (savedApi.base) els.apiBase.value = savedApi.base;
+          if (savedApi.key) els.apiKey.value = savedApi.key;
+          if (savedApi.model) els.apiModel.value = savedApi.model;
+          const savedRefs = JSON.parse(localStorage.getItem(REF_STORAGE_KEY) || "[]");
+          if (Array.isArray(savedRefs)) state.refs = savedRefs.slice(0, 3);
+        } catch {}
+        updateTextStats();
+        renderLocks();
+        updateRoundUI();
+        bindEvents();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

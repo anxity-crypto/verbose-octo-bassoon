@@ -1,0 +1,82 @@
+name: 词库与阈值共建
+description: 反馈某个学科中正常的表达被误命中，或建议调整套话词表、段首连接语与统计阈值。
+title: "[词库/阈值] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢一起减少误判。这里只讨论公开的规则与脱敏示例，**不要贴整篇未发表论文**。
+        请不要填写真实姓名、学号、导师、保密数据、未公开问卷原文或 API 密钥。
+        本工具只提供改稿参考，不是官方检测；Issue 不是请求“压分”或“保证过检”的渠道。
+  - type: dropdown
+    id: language
+    attributes:
+      label: 涉及的语言规则
+      options:
+        - 中文
+        - 英文
+        - 中英文都涉及
+        - 不确定
+    validations:
+      required: true
+  - type: textarea
+    id: discipline
+    attributes:
+      label: 学科、文体与写作场景
+      description: 例如：法学实证论文、市场调研报告、机械工程实验报告、英语文学 essay。
+      placeholder: 我写的是……，这类文本通常需要……
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: 想改进哪个部分
+      options:
+        - 中文套话词表（ZH_TEMPLATES）
+        - 英文套话词表（EN_TEMPLATES）
+        - 中文段首连接语（ZH_OPENERS）
+        - 英文段首连接语（EN_OPENERS）
+        - 英文复读停用词（EN_STOPWORDS）
+        - 指标阈值或权重
+        - 其他规则/展示问题
+        - 不确定，希望一起分析
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 最小脱敏示例与命中的指标
+      description: 请只给 1～2 句可公开的虚构或已脱敏片段，标出你认为误命中的词/指标。如果是整段，也请删去个人信息和未公开内容。
+      placeholder: 示例句子……；我看到「……词」被计为套话，页面显示的比例约为……。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果与理由
+      description: 说明该表达在本学科为什么正常，期望移出词表、限定在段首、调整阈值，还是补充同义表达。也请谈谈可能的副作用。
+      placeholder: 建议……，因为……；但放宽后可能让……更难被发现，可以考虑……。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 工具版本与运行环境（可选）
+      placeholder: v2.1；手机/电脑、系统浏览器或微信内打开
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现信息（可选）
+      description: 选择的是自动/中文/英文规则、是否贴了参考文本、看到的数值和灯号。截图请先打码，文档请只贴最小片段。
+      placeholder: 规则：中文；参考库：未添加；套话命中率：……；灯号：黄。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已移除姓名、学号、密钥、未发表全文和其他不宜公开的信息，只保留最小示例。
+          required: true
+        - label: 我理解统计结果仅作改稿参考；提高命中率并不是为了“保证通过”或“绕过任何检测”。
+          required: true
+        - label: 我同意在公开 Issue 中讨论这段脱敏示例；涉及保密内容的例子我不会贴出。
+          required: true
