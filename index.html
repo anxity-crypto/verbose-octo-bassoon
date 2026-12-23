@@ -177,7 +177,7 @@
     .card-title { font-size: 15px; font-weight: 700; margin: 0; }
     .card-meta { font-size: 12px; color: var(--text-muted); white-space: nowrap; flex-shrink: 0; }
 
-    textarea, input[type="text"], input[type="password"] {
+    textarea, input[type="text"], input[type="password"], select {
       width: 100%;
       background: var(--card-inner);
       color: var(--text);
@@ -190,7 +190,7 @@
       outline: none;
     }
 
-    textarea:focus, input:focus { border-color: var(--primary); }
+    textarea:focus, input:focus, select:focus { border-color: var(--primary); }
     textarea#sourceInput { min-height: 175px; resize: vertical; }
 
     .row { display: flex; align-items: center; gap: 8px; }
@@ -378,9 +378,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 10px;
       font-size: 14px;
       font-weight: 600;
     }
+    details.drawer summary > span:first-child { white-space: nowrap; }
+    #apiModeBadge { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     details.drawer summary::-webkit-details-marker { display: none; }
     details.drawer[open] .drawer-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
 
@@ -620,18 +624,7 @@
 
     .engine-hint { margin-top: 9px; margin-bottom: 0; }
 
-    .quick-model-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 7px;
-    }
-
-    .quick-model-btn.active {
-      border-color: var(--primary);
-      background: rgba(59, 130, 246, 0.22);
-      color: #bfdbfe;
-    }
+    .model-select { margin-bottom: 7px; }
 
     .connection-status {
       margin-top: 9px;
@@ -840,7 +833,7 @@
         </div>
       </div>
       <p class="disclaimer">
-        逐段滑窗、木桶抓最差段，可选电脑本地千问双轨复检；没有密钥也能用。仅作送检前的免费排雷与改稿辅助，不伪造任何官方报告。
+        逐段滑窗、木桶抓最差段，可选电脑 Ollama 双轨复检；没有密钥也能用。仅作送检前的免费排雷与改稿辅助，不伪造任何官方报告。
       </p>
       <div class="lang-bar">
         <div class="lang-switch" id="langSwitch">
@@ -956,8 +949,8 @@
                 <div class="engine-card-desc">零配置、不联网；手机也能直接打开。仅能做表层规则微调。</div>
               </button>
               <button class="engine-card" type="button" data-engine="ollama" role="radio" aria-checked="false">
-                <div class="engine-card-title">本地千问引擎 <span class="engine-tag">电脑免费</span></div>
-                <div class="engine-card-desc">在自己电脑上免费跑 Ollama，用于深度复检与句法重构。</div>
+                <div class="engine-card-title">Ollama 一键引擎（免 Key） <span class="engine-tag">电脑免费</span></div>
+                <div class="engine-card-desc">自动读取你电脑 Ollama 里已有的本地模型或 :cloud 模型。</div>
               </button>
               <button class="engine-card" type="button" data-engine="cloud" role="radio" aria-checked="false">
                 <div class="engine-card-title">云端自带密钥 <span class="engine-tag">OpenAI 兼容</span></div>
@@ -976,19 +969,15 @@
               </div>
               <div class="field">
                 <label class="field-label" id="apiKeyLabel" for="apiKey">密钥</label>
-                <input id="apiKey" type="password" autocomplete="off" placeholder="本地千问填 ollama 即可；云端粘贴个人密钥" />
+                <input id="apiKey" type="password" autocomplete="off" placeholder="Ollama 填 ollama 即可；云端粘贴个人密钥" />
               </div>
               <div class="field">
                 <label class="field-label" for="apiModel">模型名称</label>
-                <input id="apiModel" type="text" autocomplete="off" placeholder="qwen2.5:3b" />
-                <div class="quick-model-row" id="ollamaQuickRow">
-                  <button class="btn btn-xs quick-model-btn active" type="button" data-ollama-model="qwen2.5:3b">qwen2.5:3b · 轻薄本推荐</button>
-                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:7b">qwen2.5:7b · 改写更稳（高配）</button>
-                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:1.5b">qwen2.5:1.5b · 极轻量，仅检测</button>
-                </div>
+                <select id="ollamaModelSelect" class="model-select" aria-label="自动探测到的 Ollama 模型" hidden></select>
+                <input id="apiModel" type="text" autocomplete="off" placeholder="自动探测后填入，也可手动输入模型名" />
               </div>
               <div class="row-wrap btn-row-gap">
-                <button class="btn btn-sm btn-primary" id="btnOllamaPreset" type="button">一键填入本地千问（Ollama）</button>
+                <button class="btn btn-sm btn-primary" id="btnOllamaPreset" type="button">一键填入 Ollama</button>
                 <button class="btn btn-sm" id="btnTestConnection" type="button">测试连接</button>
               </div>
               <p class="engine-hint" id="engineHint"></p>
@@ -1013,7 +1002,7 @@
           <button class="btn btn-primary" id="btnRewriteRound" type="button" style="flex:1.25;">定向润色一轮</button>
         </div>
         <div class="mode-note" id="localSimNote">
-          当前为纯本地规则微调，仅清理套话与微调标点，无法重塑句法逻辑；如需大幅改写，请在设置中连接免费本地千问或填写接口密钥。
+          当前为纯本地规则微调，仅清理套话与微调标点，无法重塑句法逻辑；如需大幅改写，请在设置中连接免费 Ollama 一键引擎或填写接口密钥。
         </div>
         <div class="feedback-card" id="editFeedbackCard"></div>
       </div>
@@ -1270,22 +1259,30 @@ Notably, building transparent and locally controlled writing tools is paramount 
       const REF_STORAGE_KEY = "zh_en_manuscript_refs_v21";
       const ENGINE_STORAGE_KEY = "zh_en_manuscript_engine_v22";
       const OLLAMA_BASE = "http://localhost:11434/v1";
-      const ENGINE_LABELS = { local: "纯本地规则", ollama: "本地千问引擎", cloud: "云端自带密钥" };
-      const OLLAMA_LAUNCHER_FILENAME = "启动本地千问.bat";
+      const OLLAMA_TAGS_URL = "http://localhost:11434/api/tags";
+      const OLLAMA_PREFERRED_KEYWORDS = ["qwen3.5", "deepseek", "kimi", "glm"];
+      const ENGINE_LABELS = { local: "纯本地规则", ollama: "Ollama 一键引擎（免 Key）", cloud: "云端自带密钥" };
+      const OLLAMA_LAUNCHER_FILENAME = "启动Ollama一键引擎.bat";
       // 下载内容由网页在前端直接生成；批处理用 CRLF 换行，避免旧版 cmd 解析异常。
       const OLLAMA_LAUNCHER_CONTENT = [
         "@echo off",
         "chcp 65001 >nul",
-        "echo [1/3] 正在重置本地服务...",
+        "echo [1/3] 正在重置 Ollama 服务...",
         "taskkill /F /IM ollama.exe >nul 2>&1",
         "taskkill /F /IM \"ollama app.exe\" >nul 2>&1",
         "set OLLAMA_ORIGINS=*",
         "start /B ollama serve >nul 2>&1",
         "timeout /t 3 /nobreak >nul",
-        "echo [2/3] 正在检查千问模型（首次运行需下载约 1.9GB，请耐心等待）...",
-        "ollama pull qwen2.5:3b",
-        "echo.",
-        "echo [3/3] 启动成功！请保持此窗口开启，直接回到网页点击「测试连接」即可。",
+        "echo [2/3] 正在检查电脑里已有的 Ollama 模型...",
+        "set \"HAS_OLLAMA_MODEL=\"",
+        "for /f \"skip=1 delims=\" %%i in ('ollama list 2^>nul') do set \"HAS_OLLAMA_MODEL=1\"",
+        "if defined HAS_OLLAMA_MODEL goto ready",
+        "echo [3/3] Ollama 已启动，但本机还没有任何模型。",
+        "echo 请打开 Ollama 客户端选择一个模型；需要时可按需拉取 qwen3.5:4b 或任意带 :cloud 的模型。",
+        "goto done",
+        ":ready",
+        "echo [3/3] 启动成功，请回网页点测试连接。请保持此窗口开启。",
+        ":done",
         "pause",
         ""
       ].join("\r\n");
@@ -1335,9 +1332,12 @@ Notably, building transparent and locally controlled writing tools is paramount 
         engine: "local",
         engineConfigs: {
           local: { base: "", key: "", model: "" },
-          ollama: { base: "", key: "ollama", model: "qwen2.5:3b" },
+          ollama: { base: "", key: "ollama", model: "" },
           cloud: { base: "", key: "", model: "" }
         },
+        ollamaModels: [],
+        ollamaModelsEndpoint: "",
+        ollamaManualModel: false,
         isTestingConnection: false,
         lastAnalysis: null,
         deepAudit: null,
@@ -1361,7 +1361,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         engineGrid: document.getElementById("engineGrid"),
         engineLocalNote: document.getElementById("engineLocalNote"),
         remoteConfig: document.getElementById("remoteConfig"),
-        ollamaQuickRow: document.getElementById("ollamaQuickRow"),
+        ollamaModelSelect: document.getElementById("ollamaModelSelect"),
         engineHint: document.getElementById("engineHint"),
         connectionStatus: document.getElementById("connectionStatus"),
         forceDeep: document.getElementById("forceDeep"),
@@ -2414,7 +2414,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
               ${remote
                 ? `<button class="btn btn-sm btn-block" id="btnDeepAudit" type="button" style="margin-top:7px;" ${state.isAuditing ? "disabled" : ""}>${deepButtonLabel}</button>
                    <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">温度 0 · 逐段输出结构化结果，再与本地滑窗融合。专抓逃过套话词表的平滑 AI 段落。</div>`
-                : `<div class="engine-local-note" style="margin:9px 0 0;">当前是纯本地规则。到「接口与引擎设置」选本地千问或填云端密钥，即可解锁「用大模型深度复检」。</div>`}
+                : `<div class="engine-local-note" style="margin:9px 0 0;">当前是纯本地规则。到「接口与引擎设置」选 Ollama 一键引擎或填云端密钥，即可解锁「用大模型深度复检」。</div>`}
               ${state.deepAuditError ? `<div class="connection-status fail" role="alert">深度复检失败：${escapeHtml(state.deepAuditError)}</div>` : ""}
             </div>
 
@@ -2643,12 +2643,13 @@ Notably, building transparent and locally controlled writing tools is paramount 
         els.apiBase.value = cfg.base || "";
         els.apiKey.value = cfg.key || "";
         els.apiModel.value = cfg.model || "";
+        renderOllamaModelOptions();
       }
 
       function getModelConfig() {
         const raw = fieldsToConfig();
         if (state.engine === "ollama") {
-          return { base: raw.base || OLLAMA_BASE, key: raw.key || "ollama", model: raw.model || "qwen2.5:3b" };
+          return { base: raw.base || OLLAMA_BASE, key: raw.key || "ollama", model: raw.model };
         }
         return raw;
       }
@@ -2676,14 +2677,17 @@ Notably, building transparent and locally controlled writing tools is paramount 
         els.engineLocalNote.hidden = remote;
         const model = els.apiModel.value.trim();
         els.apiModeBadge.textContent = remote && model ? `${ENGINE_LABELS[eng]} · ${model}` : ENGINE_LABELS[eng];
-        els.ollamaQuickRow.hidden = eng !== "ollama";
+        els.ollamaModelSelect.hidden = eng !== "ollama";
         els.btnOllamaPreset.hidden = eng !== "ollama";
-        document.querySelectorAll("[data-ollama-model]").forEach(btn => btn.classList.toggle("active", btn.dataset.ollamaModel === model));
         if (eng === "ollama") {
           els.apiBase.placeholder = OLLAMA_BASE;
           els.apiKey.placeholder = "填 ollama 即可（占位符，无需真实密钥）";
-          els.apiModel.placeholder = "qwen2.5:3b";
-          els.engineHint.textContent = "电脑免费深度版：默认 qwen2.5:3b，对轻薄本更友好（首次运行约 1.9GB）；配置更高可选 qwen2.5:7b（改写更稳）；qwen2.5:1.5b 极轻量，仅建议检测。接口地址是本机，密钥只是占位。";
+          els.apiModel.placeholder = "自动探测后填入，也可手动输入模型名";
+          els.engineHint.textContent = "自动读取你电脑 Ollama 里已有的本地模型或 :cloud 模型。点「一键填入 Ollama」或「测试连接」会自动探测并填入下拉框，也可手动输入模型名；接口地址是本机，免 Key。";
+          const selectedModel = state.ollamaManualModel
+            ? "__manual__"
+            : (model && state.ollamaModels.includes(model) ? model : (model ? "__manual__" : ""));
+          els.ollamaModelSelect.value = selectedModel;
         } else if (eng === "cloud") {
           els.apiBase.placeholder = "https://你的服务地址/v1";
           els.apiKey.placeholder = "粘贴你自己的接口密钥";
@@ -2702,26 +2706,31 @@ Notably, building transparent and locally controlled writing tools is paramount 
           const draft = state.engineConfigs.ollama;
           if (!draft.base) draft.base = OLLAMA_BASE;
           if (!draft.key) draft.key = "ollama";
-          if (!draft.model) draft.model = "qwen2.5:3b";
         }
         fillFieldsFromEngine();
         clearDeepAudit();
-        setConnectionStatus("", engine === "local" ? "纯本地规则无需连接测试" : "配置有修改，点击「测试连接」确认服务可用");
+        setConnectionStatus("", engine === "local" ? "纯本地规则无需连接测试" : (engine === "ollama" ? "点「测试连接」会自动读取已有模型，也可以手动输入模型名" : "尚未测试连接，先点「测试连接」确认服务可用"));
         updateEngineUI();
         renderFeedbackCards();
         showToast(engine === "local" ? "已切换到纯本地规则" : `已选择「${ENGINE_LABELS[engine]}」，配置记得保存`);
       }
 
-      function applyOllamaPreset() {
+      async function applyOllamaPreset() {
+        if (state.isTestingConnection) return;
         if (state.engine !== "ollama") selectEngine("ollama");
         els.apiBase.value = OLLAMA_BASE;
         els.apiKey.value = "ollama";
-        els.apiModel.value = "qwen2.5:3b";
+        els.apiModel.value = "";
+        state.ollamaModels = [];
+        state.ollamaModelsEndpoint = "";
+        state.ollamaManualModel = false;
+        renderOllamaModelOptions();
         state.engineConfigs.ollama = fieldsToConfig();
         clearDeepAudit();
-        setConnectionStatus("", "已填入本地千问预设。请先确认 Ollama 已启动，再点「测试连接」。");
+        setConnectionStatus("warn", "已填入本机 Ollama 地址与占位密钥，正在自动探测可用模型…");
         updateEngineUI();
-        showToast("已填入默认模型 qwen2.5:3b 本地千问预设");
+        showToast("已填入 Ollama 一键引擎地址与占位密钥，正在探测已有模型…");
+        await testConnection(true);
       }
 
       function saveEngineSettings() {
@@ -2766,7 +2775,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
           const d = state.engineConfigs.ollama;
           if (!d.base) d.base = OLLAMA_BASE;
           if (!d.key) d.key = "ollama";
-          if (!d.model) d.model = "qwen2.5:3b";
+          if (!d.model) d.model = "";
         }
       }
 
@@ -2775,6 +2784,97 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const timer = setTimeout(() => controller.abort(), timeoutMs);
         return fetch(url, Object.assign({}, options || {}, { signal: controller.signal }))
           .finally(() => clearTimeout(timer));
+      }
+
+      function extractOllamaModelIds(data) {
+        const ids = [];
+        const add = value => {
+          if (typeof value !== "string") return;
+          const id = value.trim();
+          if (id && !ids.includes(id)) ids.push(id);
+        };
+        if (data && Array.isArray(data.models)) {
+          data.models.forEach(item => {
+            if (typeof item === "string") add(item);
+            else if (item && typeof item === "object") add(item.name || item.model || item.id);
+          });
+        }
+        if (data && Array.isArray(data.data)) {
+          data.data.forEach(item => {
+            if (typeof item === "string") add(item);
+            else if (item && typeof item === "object") add(item.id || item.name || item.model);
+          });
+        }
+        return ids;
+      }
+
+      function pickPreferredOllamaModel(ids) {
+        const list = Array.isArray(ids) ? ids : [];
+        for (const keyword of OLLAMA_PREFERRED_KEYWORDS) {
+          const hit = list.find(id => id.toLowerCase().includes(keyword));
+          if (hit) return hit;
+        }
+        return list[0] || "";
+      }
+
+      function findMatchingOllamaModel(model, ids) {
+        const value = String(model || "").trim();
+        const list = Array.isArray(ids) ? ids : [];
+        if (!value) return "";
+        const exact = list.find(id => id === value) || list.find(id => id.toLowerCase() === value.toLowerCase());
+        if (exact) return exact;
+        const latest = list.find(id => id.toLowerCase() === `${value.toLowerCase()}:latest`);
+        if (latest) return latest;
+        if (value.toLowerCase().endsWith(":latest")) {
+          const base = value.slice(0, -7);
+          return list.find(id => id.toLowerCase() === base.toLowerCase()) || "";
+        }
+        return "";
+      }
+
+      function renderOllamaModelOptions() {
+        const select = els.ollamaModelSelect;
+        if (!select) return;
+        const ids = state.ollamaModels || [];
+        select.innerHTML = "";
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = ids.length ? "从已发现的模型中选择…" : "点「一键填入 Ollama」自动探测已有模型";
+        select.appendChild(placeholder);
+        ids.forEach(id => {
+          const option = document.createElement("option");
+          option.value = id;
+          option.textContent = id;
+          select.appendChild(option);
+        });
+        const manual = document.createElement("option");
+        manual.value = "__manual__";
+        manual.textContent = "手动输入模型名…";
+        select.appendChild(manual);
+      }
+
+      async function fetchOllamaModelList() {
+        const attempts = [
+          { url: OLLAMA_TAGS_URL, headers: {} },
+          { url: `${OLLAMA_BASE}/models`, headers: { "Authorization": "Bearer ollama" } }
+        ];
+        let lastError = null;
+        let emptySuccess = null;
+        for (const attempt of attempts) {
+          try {
+            const resp = await fetchWithTimeout(attempt.url, { method: "GET", headers: attempt.headers }, 12000);
+            if (!resp.ok) throw Object.assign(new Error(`服务返回状态码 ${resp.status}`), { httpStatus: resp.status });
+            let data;
+            try { data = await resp.json(); } catch { throw new Error("接口返回的不是有效 JSON"); }
+            const ids = extractOllamaModelIds(data);
+            if (ids.length) return { ids, endpoint: attempt.url };
+            if (!emptySuccess) emptySuccess = { ids: [], endpoint: attempt.url };
+          } catch (err) {
+            lastError = err;
+          }
+        }
+        if (emptySuccess) return emptySuccess;
+        throw lastError || new Error("网络请求失败");
       }
 
       function downloadOllamaLauncher() {
@@ -2787,25 +2887,80 @@ Notably, building transparent and locally controlled writing tools is paramount 
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
-        showToast("已下载「启动本地千问.bat」：双击运行，并保持黑框开启");
+        showToast("已下载「启动Ollama一键引擎.bat」：双击运行，并保持黑框开启");
       }
 
       function showOllamaGuide() {
-        els.helpTitle.textContent = "本地千问连接失败？两步就好";
+        els.helpTitle.textContent = "Ollama 连接失败？两步就好";
         els.helpBody.innerHTML = `
           <p class="guide-lead">没有连上本机 Ollama。按下面两步配好，<strong>已经装过 Ollama 可直接看第二步</strong>。</p>
           <ol class="guide-steps">
             <li><strong>下载安装 Ollama。</strong><br><a class="guide-link" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">打开 Ollama 官网下载页 →</a></li>
-            <li><strong>下载运行一键启动脚本。</strong><br>点下方按钮下载，下载后双击运行，看到「启动成功」后别关黑框。</li>
+            <li><strong>下载运行一键启动脚本。</strong><br>点下方按钮下载，下载后双击运行；看到启动结果提示后别关黑框。</li>
           </ol>
           <button class="btn btn-primary btn-block script-download-btn" id="btnDownloadOllamaScript" type="button">下载 Windows 一键启动脚本</button>
-          <p class="modal-note guide-note">脚本会自动重启 Ollama 并放行本地连接，还会准备默认模型 qwen2.5:3b（首次约 1.9GB）。</p>`;
-        els.helpMeta.textContent = "启动成功后回到本页点「测试连接」。接口地址保持 http://localhost:11434/v1，密钥填 ollama（占位）。若你改过模型名，请先点「一键填入本地千问（Ollama）」恢复默认预设。";
+          <p class="modal-note guide-note">脚本只负责重启 Ollama 并放行本地连接，不会强行下载模型。已有模型会直接提示启动成功；若提示本机暂无模型，请先去 Ollama 客户端选一个（推荐 qwen3.5:4b，或任意带 :cloud 的模型）。</p>`;
+        els.helpMeta.textContent = "回到本页点「测试连接」：会自动读取已有模型并填入下拉框。接口地址保持 http://localhost:11434/v1，密钥填 ollama（占位）；也可以手动输入模型名。";
         els.helpModal.classList.add("show");
       }
 
-      async function testConnection() {
+      async function testOllamaConnection(forcePreferred) {
+        state.isTestingConnection = true;
+        els.btnTestConnection.disabled = true;
+        els.apiBase.value = OLLAMA_BASE;
+        els.apiKey.value = "ollama";
+        syncEngineDraftFromFields();
+        updateEngineUI();
+        setConnectionStatus("warn", "正在自动探测 Ollama 模型（先查 /api/tags，失败则回退 /v1/models）…");
+        try {
+          const found = await fetchOllamaModelList();
+          const ids = found.ids;
+          state.ollamaModels = ids;
+          state.ollamaModelsEndpoint = found.endpoint;
+          renderOllamaModelOptions();
+          const oldModel = els.apiModel.value.trim();
+          if (!ids.length) {
+            state.ollamaManualModel = Boolean(oldModel);
+            syncEngineDraftFromFields();
+            updateEngineUI();
+            setConnectionStatus("warn", "连接成功，但 Ollama 没有返回任何模型。请先去 Ollama 客户端选择一个模型（推荐 qwen3.5:4b，或任意带 :cloud 的模型），回到本页再点「测试连接」。");
+            return;
+          }
+          let matched = findMatchingOllamaModel(oldModel, ids);
+          let chosen = oldModel;
+          if (forcePreferred || !oldModel || (!matched && !state.ollamaManualModel)) {
+            chosen = pickPreferredOllamaModel(ids);
+            matched = findMatchingOllamaModel(chosen, ids);
+            state.ollamaManualModel = false;
+          } else if (matched) {
+            chosen = matched;
+            state.ollamaManualModel = false;
+          }
+          els.apiModel.value = chosen;
+          state.engineConfigs.ollama = { base: OLLAMA_BASE, key: "ollama", model: chosen };
+          if (chosen !== oldModel) clearDeepAudit();
+          syncEngineDraftFromFields();
+          renderOllamaModelOptions();
+          updateEngineUI();
+          if (matched) {
+            setConnectionStatus("ok", `连接成功：已读取 ${ids.length} 个可用模型，当前选中「${chosen}」，可做深度复检和句法重构。`);
+          } else {
+            setConnectionStatus("warn", `连接成功：已读取 ${ids.length} 个可用模型，但手动填写的「${chosen}」不在列表中。可用：${ids.slice(0, 6).join("、")}${ids.length > 6 ? " 等" : ""}`);
+          }
+        } catch (err) {
+          const msg = err && err.name === "AbortError" ? "请求超时（12 秒）" : (err && err.message ? err.message : "网络请求失败");
+          const friendly = err && err.name === "AbortError" ? msg : (!err.httpStatus ? "浏览器未能直连接口（可能是 CORS 跨域拦截或 Ollama 未启动）" : msg);
+          setConnectionStatus("fail", `连接失败：${friendly}`);
+          showOllamaGuide();
+        } finally {
+          state.isTestingConnection = false;
+          els.btnTestConnection.disabled = false;
+        }
+      }
+
+      async function testConnection(forcePreferred) {
         if (state.isTestingConnection) return;
+        if (state.engine === "ollama") return testOllamaConnection(Boolean(forcePreferred));
         const cfg = getModelConfig();
         if (!cfg.base) return setConnectionStatus("fail", "请先填写接口地址。");
         if (state.engine === "cloud" && !cfg.key) return setConnectionStatus("fail", "云端模式需要填写你自己的接口密钥。");
@@ -2833,8 +2988,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
           const msg = err && err.name === "AbortError" ? "请求超时（12 秒）" : (err && err.message ? err.message : "网络请求失败");
           const friendly = !err.httpStatus ? `浏览器未能直连接口（可能是 CORS 跨域拦截或 Ollama 未启动）` : msg;
           setConnectionStatus("fail", `连接失败：${friendly}`);
-          if (state.engine === "ollama") showOllamaGuide(!err.httpStatus ? "Failed to fetch / CORS" : msg);
-          else showToast("连接失败，请检查接口地址、密钥与跨域设置");
+          showToast("连接失败，请检查接口地址、密钥与跨域设置");
         } finally {
           state.isTestingConnection = false;
           els.btnTestConnection.disabled = false;
@@ -2895,7 +3049,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
             if (parsed && typeof parsed === "object") return parsed;
           } catch {}
         }
-        throw new Error("大模型没有按约定返回 JSON，请重试或换用 qwen2.5:3b");
+        throw new Error("大模型没有按约定返回 JSON，请重试或换用更擅长遵循 JSON 指令的模型");
       }
 
       function auditSignature(text) {
@@ -2938,7 +3092,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
       }
 
       async function runDeepAudit() {
-        if (state.engine === "local") return showToast("请先连接本地千问或填云端接口密钥，再使用大模型深度复检");
+        if (state.engine === "local") return showToast("请先连接 Ollama 一键引擎或填云端接口密钥，再使用大模型深度复检");
         if (state.isAuditing) return;
         const text = els.sourceInput.value.trim();
         if (!text) return showToast("请先输入正文");
@@ -3141,7 +3295,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const effectiveLimit = isForced ? 0.65 : tCfg.limit;
         const effectiveLimitText = `±${Math.round(effectiveLimit * 100)}%`;
         if (isForced && !useModel) {
-          return showToast("强制深度重构需要先连接本地千问或填写云端接口密钥");
+          return showToast("强制深度重构需要先连接 Ollama 一键引擎或填写云端接口密钥");
         }
         if (onlyIdx !== null && (!Number.isInteger(onlyIdx) || !analysis.paraDiagnoses[onlyIdx] || analysis.paraDiagnoses[onlyIdx].excluded)) {
           return showToast("这一段是标题或极短碎行，不参与正文改写");
@@ -3443,33 +3597,40 @@ ${current}
           renderLocks();
         });
 
-        // 接口与引擎设置：三轨单选、千问预设、连接测试
+        // 接口与引擎设置：三轨单选、Ollama 自动探测、连接测试
         els.engineGrid.addEventListener("click", e => {
           const btn = e.target.closest("[data-engine]");
           if (btn) selectEngine(btn.dataset.engine);
         });
         els.btnOllamaPreset.addEventListener("click", applyOllamaPreset);
-        els.btnTestConnection.addEventListener("click", testConnection);
+        els.btnTestConnection.addEventListener("click", () => testConnection());
         els.btnSaveApi.addEventListener("click", saveEngineSettings);
         [els.apiBase, els.apiKey, els.apiModel].forEach(input => {
           input.addEventListener("input", () => {
+            if (input === els.apiModel && state.engine === "ollama") state.ollamaManualModel = true;
             syncEngineDraftFromFields();
             clearDeepAudit();
             setConnectionStatus("", "配置有修改，点击「测试连接」确认服务可用；改稿时会按当前输入直连。");
             updateEngineUI();
           });
         });
-        els.ollamaQuickRow.addEventListener("click", e => {
-          const btn = e.target.closest("[data-ollama-model]");
-          if (!btn) return;
-          els.apiModel.value = btn.dataset.ollamaModel;
+        els.ollamaModelSelect.addEventListener("change", () => {
+          const value = els.ollamaModelSelect.value;
+          if (!value) return updateEngineUI();
+          if (value === "__manual__") {
+            state.ollamaManualModel = true;
+            updateEngineUI();
+            els.apiModel.focus();
+            showToast("请在模型名称框里手动输入模型名，再点「测试连接」核对是否可用");
+            return;
+          }
+          els.apiModel.value = value;
+          state.ollamaManualModel = false;
           syncEngineDraftFromFields();
           clearDeepAudit();
-          setConnectionStatus("", "模型已切换。若连接过，请重新点「测试连接」确认本机已拉取该模型。");
+          setConnectionStatus("", "模型已切换。若已连接过，可重新点「测试连接」确认当前模型可用。");
           updateEngineUI();
-          showToast(btn.dataset.ollamaModel === "qwen2.5:3b"
-            ? "已选默认模型 qwen2.5:3b：轻薄本更友好"
-            : (btn.dataset.ollamaModel === "qwen2.5:7b" ? "已选 qwen2.5:7b：改写更稳，但更吃电脑配置" : "已选 qwen2.5:1.5b：极轻量，建议只用于检测，改写请换 3b 或 7b"));
+          showToast(`已选择 Ollama 模型「${value}」`);
         });
         els.forceDeep.addEventListener("change", () => {
           updateRoundUI();
@@ -3598,8 +3759,13 @@ ${current}
   2. 三轨引擎与深度复检：updateEngineUI、selectEngine、applyOllamaPreset、loadEngineSettings、
      saveEngineSettings、downloadOllamaLauncher、showOllamaGuide、testConnection、callModel、runDeepAudit、
      normalizeDeepAudit、fuseDeepRisk、updateRoundUI、renderFeedbackCards。
-  2.1 极简本地千问启动：默认模型改为 qwen2.5:3b；连接失败弹窗只保留「安装 Ollama → 下载运行脚本」两步；
-     点「下载 Windows 一键启动脚本」由 downloadOllamaLauncher 在前端用 Blob 生成「启动本地千问.bat」。
+  2.1 极简 Ollama 启动：连接失败弹窗只保留「安装 Ollama → 下载运行脚本」两步；点「下载 Windows 一键启动脚本」
+     由 downloadOllamaLauncher 在前端用 Blob 生成「启动Ollama一键引擎.bat」。脚本只重启服务、放行本地连接，
+     用 ollama list 判断是否已有模型；有模型直接提示回网页测试，无模型才提示按需选择或拉取，不再强行 pull。
+  2.2 Ollama 自动探测：extractOllamaModelIds、pickPreferredOllamaModel、findMatchingOllamaModel、
+     renderOllamaModelOptions、fetchOllamaModelList、testOllamaConnection、testConnection、updateEngineUI、
+     applyOllamaPreset。点「一键填入 Ollama」或「测试连接」自动填地址与占位密钥，先 GET /api/tags，
+     失败回退 /v1/models；动态填充模型下拉框并优先选 qwen3.5、deepseek、kimi、glm，保留手动输入。
   3. 强制重构与防改崩：callApiRewrite、runRewrite；保留 localSimRewrite 作为纯本地模拟；
      exportMarkdown 增加滑窗高危明细与深度复检结论。
 
@@ -3608,13 +3774,17 @@ ${current}
      「长篇漏检示例」应找出藏在柔和段落之间的红灯/高危段；点高危卡片或「点击定位」能跳到对应段。
   2. 把长短正常的 AI 段落夹进多段平淡文字里，点「全面自检」。只要红灯自然段达到 20%，
      或连续两段句长骨架/论证起手雷同，综合看板必须降级；卡片里应能展开看到每个滑窗的分数与病灶。
-  3. 打开「接口与引擎设置」，切换三张卡确认界面文案随之变化；选「本地千问引擎」后点
-     「一键填入本地千问（Ollama）」，核对地址 http://localhost:11434/v1、默认模型 qwen2.5:3b、密钥 ollama。
-     快捷按钮也可切到 qwen2.5:7b 或 qwen2.5:1.5b。未启动或跨域失败时应弹极简两步卡：
-     第一步附 Ollama 官网下载链接 https://ollama.com/download；第二步有「下载 Windows 一键启动脚本」按钮。
-  4. 点下载按钮应直接保存「启动本地千问.bat」；文本应为 UTF-8、CRLF 换行，内容依次重置 Ollama、设置
-     OLLAMA_ORIGINS=*、后台启动 ollama serve、等待 3 秒、拉取默认模型 qwen2.5:3b 并 pause。双击运行并看到
-     启动成功后保持黑框开启，再回本页点「测试连接」。连接成功后，自检页出现「用大模型深度复检」；
+  3. 打开「接口与引擎设置」，确认三张卡为「纯本地规则」「Ollama 一键引擎（免 Key）」「云端自带密钥」；
+     选 Ollama 后点「一键填入 Ollama」，核对地址 http://localhost:11434/v1、密钥 ollama。浏览器应先请求
+     GET http://localhost:11434/api/tags；失败则回退 GET http://localhost:11434/v1/models。连接成功时应把
+     返回的任意本地或 :cloud 模型填入下拉框，默认选列表首个可用模型，并优先匹配名称含 qwen3.5、deepseek、
+     kimi、glm 的模型；若列表为空，提示先去 Ollama 客户端选择模型，推荐 qwen3.5:4b 或任意 :cloud 模型。
+     「手动输入模型名…」选项和模型输入框应保留，可填写列表外名称，再点测试连接核对。未启动或跨域失败时弹
+     极简两步卡：第一步附 Ollama 官网下载链接 https://ollama.com/download；第二步有下载 Windows 脚本按钮。
+  4. 点下载按钮应直接保存「启动Ollama一键引擎.bat」；文本应为 UTF-8、CRLF 换行，内容依次重置 Ollama、设置
+     OLLAMA_ORIGINS=*、后台启动 ollama serve、等待 3 秒，再用 ollama list 判断是否已有模型：有模型直接提示
+     「启动成功，请回网页点测试连接」；只有本机没有任何模型时才提示按需选择或拉取 qwen3.5:4b，脚本不得含
+     ollama pull 命令。双击运行并保持黑框开启，再回本页点「测试连接」。连接成功后，自检页出现「用大模型深度复检」；
      点它应逐段返回三项风险，并与本地分数取较高风险融合展示。
      也可用 OpenAI 兼容云端地址与自有 Key 验证同一流程（纯本地模式不上传正文；云端密钥只存本机浏览器、不进导出报告）。
   5. 接上大模型后勾选「强制深度重构（忽略绿灯）」，即使探针全绿也能点「强制重构全文」或单段按钮；
