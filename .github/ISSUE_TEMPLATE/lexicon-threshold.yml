@@ -1,5 +1,5 @@
 name: 词库与阈值共建
-description: 反馈某个学科中正常的表达被误命中，或建议调整套话词表、段首连接语与统计阈值。
+description: 反馈某个学科中正常的表达被误命中，或建议调整套话词表、段首连接语、抽象动宾与滑窗阈值。
 title: "[词库/阈值] "
 body:
   - type: markdown
@@ -37,6 +37,8 @@ body:
         - 中文段首连接语（ZH_OPENERS）
         - 英文段首连接语（EN_OPENERS）
         - 英文复读停用词（EN_STOPWORDS）
+        - 抽象动宾 / 工整排比（ABSTRACT_RULES）
+        - 滑窗切分或木桶防稀释门槛
         - 指标阈值或权重
         - 其他规则/展示问题
         - 不确定，希望一起分析
@@ -62,13 +64,13 @@ body:
     id: version
     attributes:
       label: 工具版本与运行环境（可选）
-      placeholder: v2.1；手机/电脑、系统浏览器或微信内打开
+      placeholder: v2.2；手机/电脑、系统浏览器或微信内打开；纯本地/本地千问/云端
   - type: textarea
     id: reproduce
     attributes:
       label: 复现信息（可选）
-      description: 选择的是自动/中文/英文规则、是否贴了参考文本、看到的数值和灯号。截图请先打码，文档请只贴最小片段。
-      placeholder: 规则：中文；参考库：未添加；套话命中率：……；灯号：黄。
+      description: 选择的是自动/中文/英文规则、是否贴了参考文本、用了哪个引擎、看到的段落/窗口编号、数值和灯号。不要提交 API 密钥。截图请先打码，文档请只贴最小片段。
+      placeholder: 规则：中文；参考库：未添加；引擎：纯本地规则；高危段落/窗口：……；灯号：黄。
   - type: checkboxes
     id: privacy
     attributes:

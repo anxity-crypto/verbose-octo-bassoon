@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>稿件自检与改写工具 v2.1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>稿件自检与改写工具 v2.2</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -63,16 +63,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
+      row-gap: 6px;
     }
 
     .app-title {
       font-size: 17px;
       font-weight: 700;
       margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
     }
 
     .badge-group {
@@ -328,6 +327,7 @@
 
     .feedback-card.show { display: block; }
     .feedback-card.has-rollback { border-color: rgba(234, 179, 8, 0.55); background: rgba(234, 179, 8, 0.1); }
+    .feedback-card.has-lock-rollback { border-color: rgba(239, 68, 68, 0.7); background: rgba(239, 68, 68, 0.12); }
     .feedback-card.all-ok { border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.09); }
 
     /* 防改崩刹车条 */
@@ -486,6 +486,7 @@
     .seg-btn.active { background: var(--primary); color: #fff; }
     .diff-para { background: var(--card-inner); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
     .rollback-banner { background: var(--yellow-bg); border: 1px solid rgba(234, 179, 8, 0.45); color: #fde047; border-radius: 8px; padding: 7px 10px; font-size: 12.5px; margin-bottom: 8px; font-weight: 600; }
+    .rollback-banner.lock { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.72); color: #fca5a5; font-weight: 800; }
     .diff-del { background: rgba(239, 68, 68, 0.22); color: #fca5a5; text-decoration: line-through; border-radius: 3px; padding: 1px 2px; }
     .diff-add { background: rgba(34, 197, 94, 0.22); color: #86efac; border-radius: 3px; padding: 1px 2px; }
     .delta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -546,6 +547,277 @@
       max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ================== v2.2 新增样式 ================== */
+    [hidden] { display: none !important; }
+
+    .engine-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .engine-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .engine-card {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 11px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .engine-card.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .engine-card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .engine-card-desc {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .engine-tag {
+      flex-shrink: 0;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .engine-local-note,
+    .engine-hint {
+      margin: 0 0 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: rgba(59, 130, 246, 0.09);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+      color: #bfdbfe;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .engine-hint { margin-top: 9px; margin-bottom: 0; }
+
+    .quick-model-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .quick-model-btn.active {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.22);
+      color: #bfdbfe;
+    }
+
+    .connection-status {
+      margin-top: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .connection-status.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.4); background: rgba(34, 197, 94, 0.08); }
+    .connection-status.warn { color: #fde047; border-color: rgba(234, 179, 8, 0.4); background: rgba(234, 179, 8, 0.08); }
+    .connection-status.fail { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.09); }
+
+    .force-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 11px 12px;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+
+    .force-box.active {
+      border-color: rgba(59, 130, 246, 0.65);
+      background: rgba(59, 130, 246, 0.11);
+    }
+
+    .force-title { font-size: 13.5px; font-weight: 700; }
+    .force-desc { font-size: 11.5px; color: var(--text-muted); line-height: 1.45; margin-top: 3px; }
+
+    .mode-note {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid rgba(234, 179, 8, 0.5);
+      color: #fde047;
+      font-size: 12.5px;
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .mode-note.show { display: block; }
+
+    .deep-box {
+      margin-bottom: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(147, 197, 253, 0.4);
+      background: rgba(30, 64, 175, 0.15);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    .deep-box-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .deep-dim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 7px 0;
+    }
+
+    .deep-dim {
+      background: rgba(11, 18, 32, 0.62);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 5px;
+      text-align: center;
+    }
+
+    .deep-dim-name { font-size: 10.5px; color: var(--text-muted); line-height: 1.3; }
+    .deep-dim-val { font-size: 16px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .deep-flag-item {
+      margin-top: 5px;
+      padding: 7px 8px;
+      border-radius: 7px;
+      background: rgba(11, 18, 32, 0.55);
+      color: #fecaca;
+      font-size: 12px;
+    }
+
+    .deep-flag-item button {
+      background: none;
+      border: none;
+      color: #93c5fd;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0;
+      margin-right: 4px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .hotspot-list { display: grid; gap: 6px; margin-top: 7px; }
+
+    .hotspot-btn {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .hotspot-btn.adj { border-color: rgba(234, 179, 8, 0.38); background: rgba(234, 179, 8, 0.08); color: #fde68a; }
+    .hotspot-btn:hover { filter: brightness(1.12); }
+    .hotspot-btn strong { white-space: nowrap; }
+    .hotspot-btn span { flex: 1; }
+    .hotspot-btn em { color: #93c5fd; font-style: normal; font-weight: 700; white-space: nowrap; }
+
+    .para-score-line { font-size: 12px; color: #93c5fd; margin-bottom: 6px; }
+    .para-card.para-green { border-color: rgba(34, 197, 94, 0.32); }
+    .para-card { transition: background 0.2s, box-shadow 0.2s; }
+    .para-card:focus { outline: none; }
+    .para-card.para-flash { animation: paraFlash 1.5s ease-out; }
+
+    @keyframes paraFlash {
+      0% { background: rgba(59, 130, 246, 0.34); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.32); }
+      100% { background: var(--card-inner); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+    }
+
+    details.window-details { margin: 8px 0 9px; }
+    details.window-details summary { font-size: 12px; color: #93c5fd; cursor: pointer; font-weight: 600; }
+    .window-row {
+      margin-top: 6px;
+      padding: 7px 8px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.55);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    .window-row.hot { border-color: rgba(239, 68, 68, 0.45); }
+    .window-row.warn { border-color: rgba(234, 179, 8, 0.4); }
+    .window-row.window-jump { border-color: #60a5fa; box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.32); }
+    .window-row-head { color: var(--text); font-weight: 600; margin-bottom: 3px; }
+    .window-row-text { white-space: pre-wrap; word-break: break-word; }
+    .para-action-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .deep-para-tag { font-size: 11.5px; color: #bfdbfe; margin-bottom: 6px; }
+
+    .code-block {
+      background: #07101f;
+      border: 1px solid #3b4b63;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #dbeafe;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin: 6px 0;
+      user-select: all;
+    }
+
+    .modal-body ol { margin: 6px 0 6px 18px; padding: 0; }
+    .modal-body li { margin-bottom: 5px; }
+    .modal-note { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+    .btn-row-gap { gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -556,12 +828,12 @@
       <div class="top-header">
         <h1 class="app-title">稿件自检与改写工具</h1>
         <div class="badge-group">
-          <span class="badge">本地运行</span>
+          <span class="badge">v2.2 · 本地运行</span>
           <span class="badge badge-neutral">非官方参考</span>
         </div>
       </div>
       <p class="disclaimer">
-        透明算分、本地参考撞句比对与定向润色。默认只在本机处理；启用自带接口时，正文与密钥会发送给你填写的服务商。不伪造任何官方检测报告。
+        逐段滑窗、木桶抓最差段，可选电脑本地千问双轨复检；没有密钥也能用。仅作送检前的免费排雷与改稿辅助，不伪造任何官方报告。
       </p>
       <div class="lang-bar">
         <div class="lang-switch" id="langSwitch">
@@ -577,6 +849,7 @@
         <button class="btn btn-xs" data-sample="zh_co" type="button">人机共创示例</button>
         <button class="btn btn-xs" data-sample="zh_ai" type="button">纯AI示例</button>
         <button class="btn btn-xs" data-sample="en_ai" type="button">英文AI示例</button>
+        <button class="btn btn-xs" data-sample="zh_mixed_long" type="button">长文漏检示例</button>
       </div>
     </header>
 
@@ -649,36 +922,71 @@
             流畅自然、长短句错落、去除机械模板腔，适合多数课程报告与通用稿件。
           </div>
         </div>
+
+        <div class="force-box" id="forceBox">
+          <div>
+            <div class="force-title">强制深度重构（忽略绿灯）</div>
+            <div class="force-desc">不依赖探针是否报病灶，直接对选中段落或全文重排句法与论证顺序；按当前档位执行，字数容忍放宽至 ±65%。</div>
+          </div>
+          <label class="switch" aria-label="强制深度重构">
+            <input type="checkbox" id="forceDeep" />
+            <span class="slider-sw"></span>
+          </label>
+        </div>
       </div>
 
-      <!-- 自带接口密钥 -->
+      <!-- 接口与引擎设置 -->
       <div class="card">
-        <details class="drawer">
+        <details class="drawer" id="engineDrawer">
           <summary>
-            <span>自带接口密钥（可选，仅保存在本机）</span>
-            <span class="badge" id="apiModeBadge">本地模拟改写</span>
+            <span>接口与引擎设置（仅存本机）</span>
+            <span class="badge" id="apiModeBadge">纯本地规则</span>
           </summary>
           <div class="drawer-body">
-            <div class="toggle-row">
-              <span>本地模拟改写（零配置体验，支持三档力度与风格）</span>
-              <label class="switch">
-                <input type="checkbox" id="useLocalSim" checked />
-                <span class="slider-sw"></span>
-              </label>
+            <div class="engine-grid" id="engineGrid" role="radiogroup" aria-label="改写与复检引擎">
+              <button class="engine-card active" type="button" data-engine="local" role="radio" aria-checked="true">
+                <div class="engine-card-title">纯本地规则 <span class="engine-tag">默认</span></div>
+                <div class="engine-card-desc">零配置、不联网；手机也能直接打开。仅能做表层规则微调。</div>
+              </button>
+              <button class="engine-card" type="button" data-engine="ollama" role="radio" aria-checked="false">
+                <div class="engine-card-title">本地千问引擎 <span class="engine-tag">电脑免费</span></div>
+                <div class="engine-card-desc">在自己电脑上免费跑 Ollama，用于深度复检与句法重构。</div>
+              </button>
+              <button class="engine-card" type="button" data-engine="cloud" role="radio" aria-checked="false">
+                <div class="engine-card-title">云端自带密钥 <span class="engine-tag">OpenAI 兼容</span></div>
+                <div class="engine-card-desc">接兼容对话接口；密钥只存本机浏览器缓存。</div>
+              </button>
             </div>
-            <div class="field">
-              <label class="field-label" for="apiBase">接口地址（兼容常见对话接口格式）</label>
-              <input id="apiBase" type="text" placeholder="如：https://generativelanguage.googleapis.com/v1beta/openai/ 或 DeepSeek 地址" />
+
+            <p class="engine-local-note" id="engineLocalNote">
+              当前为纯本地规则：不联网、无需密钥。可做套话清理、标点与局部句长微调，不会把句子骨架换成另一种写法。
+            </p>
+
+            <div id="remoteConfig" hidden>
+              <div class="field">
+                <label class="field-label" id="apiBaseLabel" for="apiBase">接口地址</label>
+                <input id="apiBase" type="text" autocomplete="off" placeholder="http://localhost:11434/v1" />
+              </div>
+              <div class="field">
+                <label class="field-label" id="apiKeyLabel" for="apiKey">密钥</label>
+                <input id="apiKey" type="password" autocomplete="off" placeholder="本地千问填 ollama 即可；云端粘贴个人密钥" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="apiModel">模型名称</label>
+                <input id="apiModel" type="text" autocomplete="off" placeholder="qwen2.5:7b" />
+                <div class="quick-model-row" id="ollamaQuickRow">
+                  <button class="btn btn-xs quick-model-btn active" type="button" data-ollama-model="qwen2.5:7b">qwen2.5:7b · 改写稳（推荐）</button>
+                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:1.5b">qwen2.5:1.5b · 轻量，仅检测</button>
+                </div>
+              </div>
+              <div class="row-wrap btn-row-gap">
+                <button class="btn btn-sm btn-primary" id="btnOllamaPreset" type="button">一键填入本地千问（Ollama）</button>
+                <button class="btn btn-sm" id="btnTestConnection" type="button">测试连接</button>
+              </div>
+              <p class="engine-hint" id="engineHint"></p>
+              <div class="connection-status" id="connectionStatus">尚未测试连接</div>
+              <button class="btn btn-sm btn-block" id="btnSaveApi" type="button" style="margin-top:9px;">保存接口配置到本机</button>
             </div>
-            <div class="field">
-              <label class="field-label" for="apiKey">接口密钥（仅保存在本机浏览器）</label>
-              <input id="apiKey" type="password" placeholder="粘贴你的个人密钥；发起改写时会发送给所填接口" />
-            </div>
-            <div class="field">
-              <label class="field-label" for="apiModel">模型名称</label>
-              <input id="apiModel" type="text" placeholder="gemini-2.5-flash" />
-            </div>
-            <button class="btn btn-sm btn-block" id="btnSaveApi" type="button">保存接口配置到本机</button>
           </div>
         </details>
       </div>
@@ -696,6 +1004,9 @@
           <button class="btn" id="btnStartAudit" type="button" style="flex:1;">全面自检</button>
           <button class="btn btn-primary" id="btnRewriteRound" type="button" style="flex:1.25;">定向润色一轮</button>
         </div>
+        <div class="mode-note" id="localSimNote">
+          当前为纯本地规则微调，仅清理套话与微调标点，无法重塑句法逻辑；如需大幅改写，请在设置中连接免费本地千问或填写接口密钥。
+        </div>
         <div class="feedback-card" id="editFeedbackCard"></div>
       </div>
     </section>
@@ -706,7 +1017,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">6 项本地细分指标</h2>
+          <h2 class="card-title">7 项本地细分指标</h2>
           <span class="card-meta">点击「？」看白话解释</span>
         </div>
         <div class="metric-list" id="metricList"></div>
@@ -843,6 +1154,16 @@
 Additionally, maintaining terminological accuracy plays a vital role in scholarly communication. Moreover, relying solely on black-box probability scores creates a pivotal challenge for non-native writers, e.g. penalizing structured prose. Not only does this approach foster unnecessary anxiety, but it also obscures the intricate process of iterative revision.
 
 Notably, building transparent and locally controlled writing tools is paramount in this realm. By empowering authors with explainable metrics, we can seamlessly bridge the gap between academic integrity and practical productivity, serving as a testament to responsible innovation.`
+
+        ,zh_mixed_long: `上周去社区食堂做访谈，我本来只想弄明白排队为什么这么慢。结果一进门，三个窗口只开了一个，收银台前面挤着十几位老人。有人不知道要先插卡，有人站着等打包盒，还有一位爷爷把菜单翻来覆去看了三遍才决定吃什么。听起来都是小事，叠在一起，队就动不了。
+
+数字化转型的深入推进，对提升社区公共服务效能具有重要意义。我们需要不断完善基础设施体系，持续优化服务流程，切实加强人员培训，从而推动治理能力现代化。同时，应当积极构建多元协同机制，有效整合数据资源，全面提升管理服务水平，为高质量发展奠定坚实基础。
+
+后来我跟着站了两天岗。早上十点半最挤，因为旁边菜市场刚散场；打包盒放在收银台后面，阿姨得转身去拿，一次就多等五六秒。有个小伙子提议把盒子挪到窗口边上，还画了张草图。第三天试了一下，队尾平均少等四分钟。这个改动没什么技术含量，就是有人愿意蹲下来看看。
+
+此外，还应进一步强化数据驱动，健全长效管理机制，着力打造智慧服务平台，切实增强群众获得感。通过持续加大投入力度，不断完善制度保障，大力营造良好氛围，能够为社区治理现代化注入新动能，形成可复制可推广的经验模式。要让每一项举措真正落地见效，把发展成果转化为民生福祉。
+
+当然，那个小伙子画的草图也没那么神。有一阵子打包盒被摆得太靠外，老人一拐弯就撞到，后来又被挪回去半米。大家为这事争过，最后拿粉笔在地上量了位置。我觉得这比在会议室里讲一百遍协同还管用。`
       };
 
       const TEST_REFS = {
@@ -890,23 +1211,38 @@ Notably, building transparent and locally controlled writing tools is paramount 
       const METRIC_HELP = {
         burstiness: {
           title: "句长起伏度",
-          body: "衡量每句话长短是否自然错落。真人写作常有短句与长句交替，机器初稿则容易每句字数相近。该项占本地 AI 痕迹指数 30% 权重。",
+          body: "衡量每句话长短是否自然错落。真人写作常有短句与长句交替，机器初稿则容易每句字数相近。每个滑窗单独计算匀速度风险，该项占单个窗口风险的 25% 权重；看板展示最差窗口的数值。",
           meta: "英文原名：Burstiness（句长标准差）"
         },
         templateRatio: {
           title: "高频套话命中率",
-          body: "统计当前语言下高频模板词的出现密度（如中文“综上所述/值得注意的是”，英文 delve/furthermore 等）。该项占本地 AI 痕迹指数 25% 权重。",
+          body: "统计当前语言下高频模板词的出现密度（如中文“综上所述/值得注意的是”，英文 delve/furthermore 等）。每个滑窗单独计算，该项占单个窗口风险的 20% 权重；看板展示最差窗口的数值。",
           meta: "英文原名：Template Phrase Density"
         },
         openerIso: {
           title: "段首句式同构度",
-          body: "专门识别人机共创最易残留的骨架特征：连续段落反复使用“首先/其次/此外”或相似起手式、各段首句长度齐整。占本地 AI 痕迹指数 25% 权重。",
+          body: "专门识别人机共创最易残留的骨架特征：连续段落反复使用“首先/其次/此外”或相似起手式、各段首句长度齐整。在滑窗内占 15% 权重，连续自然段还会单独比较句长骨架与论证起手。",
           meta: "英文原名：Paragraph Opener Isomorphism"
         },
         repetition: {
           title: "短语复读率",
-          body: "检查相邻短语是否反复啰嗦。中文按连续 3 字统计，英文自动过滤常见虚词后按 3 词短语统计。占本地 AI 痕迹指数 20% 权重。",
+          body: "检查相邻短语是否反复啰嗦。中文按连续 3 字统计，英文自动过滤常见虚词后按 3 词短语统计。每个滑窗单独计算，占单个窗口风险的 15% 权重。",
           meta: "英文原名：3-gram Repetition"
+        },
+        abstractDensity: {
+          title: "抽象动宾与工整排比密度",
+          body: "识别“提升……效能、构建……体系、赋能……发展、推动……转型”等抽象动宾，以及 not only...but also 这类过于工整的排比结构。它专抓没有初级套话、但句法骨架高度模板化的新一代机器文风。每个滑窗都独立算分，占单个窗口风险的 25%，再按木桶原则找出最差窗口，避免被长文里的平淡举例段稀释。",
+          meta: "中文按每百字、英文按每百词匹配；与句长、套话、段首同构、短语复读共同构成滑窗指数"
+        },
+        windowProbe: {
+          title: "逐段滑窗与木桶抓最差段",
+          body: "先把过长的自然段按约 250~300 字（英文 150 词）切成有重叠的窗口，再对每个窗口独立算分。综合灯号取最差窗口并统计高风险自然段占比（达到 20% 直接降级），还会比较相邻自然段的结构是否雷同，不再让均值稀释核心论述段。",
+          meta: "少于 15 字或 5 词的碎行与标题只保留展示，不参与计分"
+        },
+        paragraphRhythmNote: {
+          title: "段落节奏感",
+          body: "观察各段长度是否像机器均分一样几乎等长，以及长文在尚未分段时是否已由虚拟切片兜底检测。",
+          meta: "英文原名：Paragraph Length Variation"
         },
         paraRhythm: {
           title: "段落节奏感",
@@ -916,13 +1252,45 @@ Notably, building transparent and locally controlled writing tools is paramount 
         refOverlap: {
           title: "文献重合摘要",
           body: "与「参考查重」中贴入的 1~3 篇本地参考文献或旧草稿做连续短语比对（英文 4 词窗口、中文 6 字窗口），结果与 AI 痕迹指数按木桶原则共同决定综合评级。",
-        meta: "英文原名：Local Shingle / n-gram Overlap（仅本地参考比对，不联网）"
+          meta: "英文原名：Local Shingle / n-gram Overlap（与 BYOK/Diff 等同属本机离线流程）"
         }
       };
 
       const MAX_ROUNDS = 2;
+      // v2.1 的旧接口配置键；v2.2 改为双轨配置，只读它做一次无损迁移。
       const API_STORAGE_KEY = "zh_en_manuscript_api_v21";
       const REF_STORAGE_KEY = "zh_en_manuscript_refs_v21";
+      const ENGINE_STORAGE_KEY = "zh_en_manuscript_engine_v22";
+      const OLLAMA_BASE = "http://localhost:11434/v1";
+      const ENGINE_LABELS = { local: "纯本地规则", ollama: "本地千问引擎", cloud: "云端自带密钥" };
+
+      // 抽象动宾 / 工整排比：专抓已经避开初级套话表的模板句法
+      const ABSTRACT_RULES = {
+        zh: [
+          { re: /(?:提升|提高|增强|强化|优化|完善|健全|加强|加大)[\u4e00-\u9fa5]{0,8}(?:效能|效率|水平|能力|质量|建设|保障|力度)/g, label: "提升…效能类" },
+          { re: /(?:构建|打造|建设|完善|健全|建立)[\u4e00-\u9fa5]{0,8}(?:体系|机制|平台|格局|生态|基础|制度)/g, label: "构建…体系类" },
+          { re: /(?:赋能|助力|推动|促进|驱动|引领)[\u4e00-\u9fa5]{0,8}(?:发展|转型|升级|现代化|创新|振兴)/g, label: "赋能…发展类" },
+          { re: /(?:整合|优化|盘活|共享|统筹)[\u4e00-\u9fa5]{0,8}(?:资源|数据|要素|力量)/g, label: "整合…资源类" },
+          { re: /(?:注入|增添|释放|激发|汇聚)[\u4e00-\u9fa5]{0,8}(?:动能|活力|动力|合力)/g, label: "注入…动能类" },
+          { re: /(?:奠定|筑牢|夯实)[\u4e00-\u9fa5]{0,8}(?:基础|根基|底线)/g, label: "奠定…基础类" },
+          { re: /(?:把|将)[\u4e00-\u9fa5]{1,10}(?:转化为|打造成|转变为)[\u4e00-\u9fa5]{1,10}/g, label: "把…转化为类" },
+          { re: /不仅[\u4e00-\u9fa5，、]{1,18}(?:而且|更|还)[\u4e00-\u9fa5]{1,18}/g, label: "不仅…而且排比" },
+          { re: /既[\u4e00-\u9fa5]{1,12}(?:又|也)[\u4e00-\u9fa5]{1,12}/g, label: "既…又排比" },
+          { re: /(?:不断|持续|切实|全面|有效|进一步)(?:提升|完善|优化|加强|推动|促进|构建|增强|加大|深化)/g, label: "副词+动词排比" }
+        ],
+        en: [
+          { re: /\b(?:foster|facilitate|leverage|empower|enhance|strengthen|optimize|streamline|underpin|safeguard)\b/gi, label: "enhance / foster 类抽象动词" },
+          { re: /\b(?:play|plays|played)\s+a\s+(?:vital|crucial|pivotal|key)\s+role\s+in\b/gi, label: "play a vital role in" },
+          { re: /\bnot\s+only\b[^.!?;]{1,100}\bbut\s+(?:also\s+)?\b/gi, label: "not only … but also 排比" },
+          { re: /\b(?:both\b[^.!?;]{1,70}\band\b|either\b[^.!?;]{1,70}\bor\b)/gi, label: "both … and 对举" },
+          { re: /\bby\s+[a-z]+ing\b[^,!.;]{0,55}\b(?:can|could|will|may|we|authors|tools|systems)\b/gi, label: "By doing … 工整结构" },
+          { re: /\b(?:serving|serves|serve)\s+as\s+a\s+testament\s+to\b/gi, label: "serve as a testament to" },
+          { re: /\b(?:underscore|highlight)\s+the\s+(?:nuanced|intricate|profound)\b/gi, label: "underscore the nuanced" },
+          { re: /\b(?:bridge|narrow)\s+the\s+gap\s+between\b/gi, label: "bridge the gap between" },
+          { re: /\b(?:it\s+is|it's)\s+(?:important|essential|crucial|vital|necessary)\s+to\b/gi, label: "It is … to 判断句" },
+          { re: /\b(?:ever-evolving|multifaceted|intricate|paramount|pivotal|seamless|seamlessly|nuanced|comprehensive)\b/gi, label: "高阶抽象形容词" }
+        ]
+      };
 
       // ================== 2. 应用状态 ==================
       const state = {
@@ -938,6 +1306,18 @@ Notably, building transparent and locally controlled writing tools is paramount 
         diffMode: "diff",
         refs: [],
         plagResult: null,
+        engine: "local",
+        engineConfigs: {
+          local: { base: "", key: "", model: "" },
+          ollama: { base: "", key: "ollama", model: "qwen2.5:7b" },
+          cloud: { base: "", key: "", model: "" }
+        },
+        isTestingConnection: false,
+        lastAnalysis: null,
+        deepAudit: null,
+        deepAuditSignature: "",
+        deepAuditError: "",
+        isAuditing: false,
         isRunning: false
       };
 
@@ -952,7 +1332,18 @@ Notably, building transparent and locally controlled writing tools is paramount 
         styleSlider: document.getElementById("styleSlider"),
         styleTag: document.getElementById("styleTag"),
         styleDesc: document.getElementById("styleDesc"),
-        useLocalSim: document.getElementById("useLocalSim"),
+        engineGrid: document.getElementById("engineGrid"),
+        engineLocalNote: document.getElementById("engineLocalNote"),
+        remoteConfig: document.getElementById("remoteConfig"),
+        ollamaQuickRow: document.getElementById("ollamaQuickRow"),
+        engineHint: document.getElementById("engineHint"),
+        connectionStatus: document.getElementById("connectionStatus"),
+        forceDeep: document.getElementById("forceDeep"),
+        forceBox: document.getElementById("forceBox"),
+        localSimNote: document.getElementById("localSimNote"),
+        btnOllamaPreset: document.getElementById("btnOllamaPreset"),
+        btnTestConnection: document.getElementById("btnTestConnection"),
+        btnSaveApi: document.getElementById("btnSaveApi"),
         apiModeBadge: document.getElementById("apiModeBadge"),
         apiBase: document.getElementById("apiBase"),
         apiKey: document.getElementById("apiKey"),
@@ -1025,12 +1416,12 @@ Notably, building transparent and locally controlled writing tools is paramount 
         return (latin > 15 && cjk / Math.max(1, cjk + latin) < 0.2) ? "en" : "zh";
       }
 
-      function splitParagraphs(text) {
-        return text.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
-      }
-
       function countEnWords(str) {
         return (str.match(/[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*/g) || []).length;
+      }
+
+      function textUnitLen(str, lang) {
+        return lang === "en" ? countEnWords(str) : String(str).replace(/\s+/g, "").length;
       }
 
       function splitSentences(text, lang) {
@@ -1040,6 +1431,159 @@ Notably, building transparent and locally controlled writing tools is paramount 
         let safe = text.replace(/\b(e\.g|i\.e|Dr|Mr|Mrs|Ms|Prof|Fig|vs|No|Inc|Ltd|etc|al)\./gi, "$1<DOT>");
         safe = safe.replace(/(\d)\.(\d)/g, "$1<DOT>$2");
         return safe.split(/[.!?;]+/).map(s => s.replace(/<DOT>/g, ".").trim()).filter(s => countEnWords(s) > 0);
+      }
+
+      // 保留句末标点的句子单元，用于“按完整句子边界”切片；不在公式小数点或常见缩写处误切。
+      function sentenceUnits(text, lang) {
+        const src = String(text || "").trim();
+        if (!src) return [];
+        if (lang === "zh") {
+          const parts = src.match(/[^。！？；!?;]+[。！？；!?;]*[”’」』）)\]】]*|[。！？；!?;]+/g) || [src];
+          return parts.map(s => s.trim()).filter(Boolean);
+        }
+        let safe = src.replace(/\b(e\.g|i\.e|Dr|Mr|Mrs|Ms|Prof|Fig|vs|No|Inc|Ltd|etc|al)\./gi, "$1<DOT>")
+          .replace(/(\d)\.(\d)/g, "$1<DOT>$2");
+        const parts = safe.match(/[^.!?;]+[.!?;]+["'”’)\]]*|[^.!?;]+$/g) || [safe];
+        return parts.map(s => s.replace(/<DOT>/g, ".").trim()).filter(Boolean);
+      }
+
+      function isHeadingOrEnumLine(line, lang) {
+        const s = line.trim();
+        if (/^#{1,6}\s/.test(s)) return true;
+        if (/^(?:chapter|section|part|appendix|abstract|introduction|conclusion|references)\b[\s:：.]*/i.test(s)) return true;
+        if (/^第\s*[一二三四五六七八九十百零〇两\d]+\s*[章节篇部分卷回]/.test(s)) return true;
+        if (/^[一二三四五六七八九十]+[、.．]/.test(s)) return true;
+        if (/^[（(][一二三四五六七八九十\d]+[）)]/.test(s)) return true;
+        if (/^\d+(?:\.\d+)*[.、．)）](?:\s|$|[^\d])/.test(s)) return true;
+        if (lang === "en" && /^\d+(?:\.\d+)*[.)]?\s+[A-Z]/.test(s)) return true;
+        return false;
+      }
+
+      function hasSentenceTerminal(line) {
+        const core = line.trim().replace(/[”’」』）)\]】"']+$/g, "");
+        return /(?:[。！？；：…!?;:]|\.)$/.test(core);
+      }
+
+      // v2.2 统一分段预处理：单/双换行兼容、硬回车拼接、标题/碎行隔离、无换行虚拟切片。
+      function normalizeParagraphs(input, forcedLang) {
+        const lang = forcedLang || detectEffectiveLang(String(input || ""));
+        const rawLines = String(input || "").replace(/\r\n?/g, "\n").split("\n").map(s => s.trim()).filter(Boolean);
+        const paras = [], titleFlags = [];
+        let buf = "", bufIsTitle = false, joinedCount = 0;
+
+        const flush = () => {
+          const val = buf.trim();
+          if (val) { paras.push(val); titleFlags.push(bufIsTitle); }
+          buf = ""; bufIsTitle = false;
+        };
+
+        rawLines.forEach(line => {
+          if (isHeadingOrEnumLine(line, lang)) {
+            flush();
+            paras.push(line);
+            titleFlags.push(true);
+            return;
+          }
+          if (!buf) {
+            buf = line;
+          } else {
+            buf = lang === "en" ? `${buf} ${line}` : `${buf}${line}`;
+            joinedCount++;
+          }
+          if (hasSentenceTerminal(line)) flush();
+        });
+        if (buf) flush();
+        if (!paras.length && String(input || "").trim()) { paras.push(String(input).trim()); titleFlags.push(false); }
+
+        const minUnits = lang === "en" ? 5 : 15;
+        const shortFlags = paras.map((p, idx) => !titleFlags[idx] && textUnitLen(p, lang) < minUnits);
+        const activeIdx = paras.map((_, i) => i).filter(i => !titleFlags[i] && !shortFlags[i]);
+        const totalUnits = activeIdx.reduce((sum, i) => sum + textUnitLen(paras[i], lang), 0);
+        const longThreshold = lang === "en" ? 200 : 400;
+        const virtualSliced = activeIdx.length >= 1 && activeIdx.length <= 2 && totalUnits > longThreshold;
+        const scored = [];
+        const windowIssues = [];
+
+        activeIdx.forEach(i => {
+          const p = paras[i];
+          const chunks = buildOverlapWindows(p, lang);
+          if (virtualSliced && chunks.length > 1) windowIssues.push(`第 ${i + 1} 段过长，已按完整句群拆成重叠滑窗`);
+          const isVirtual = virtualSliced && chunks.length > 1;
+          chunks.forEach((chunk, wi) => {
+            scored.push({
+              text: chunk, pNum: i + 1, winIdx: wi + 1, winTotal: chunks.length,
+              isVirtual, overlap: chunks.length > 1
+            });
+          });
+        });
+
+        const notices = [];
+        if (virtualSliced) notices.push("检测到正文分段较少，已自动按句群切片检测");
+        if (joinedCount > 0) notices.push(`已自动拼接 ${joinedCount} 处复制硬回车`);
+        const shortCount = shortFlags.filter(Boolean).length;
+        const paragraphs = paras;
+        return {
+          lang, text: paragraphs.join("\n\n"), paragraphs, scored, titleFlags, shortFlags,
+          meta: { virtualSliced, joinedCount, shortCount, totalUnits, notices, windowIssues, titleCount: titleFlags.filter(Boolean).length }
+        };
+      }
+
+      // 超长单句兜底：正常文本按句子边界切；无句号的长段才按字符/词数硬分片，保证窗口仍有上限。
+      function boundedSentenceUnits(units, lang) {
+        const limit = lang === "en" ? 150 : 250;
+        const out = [];
+        units.forEach(unit => {
+          if (textUnitLen(unit, lang) <= limit) { out.push(unit); return; }
+          if (lang === "zh") {
+            const chars = Array.from(unit);
+            for (let i = 0; i < chars.length; i += limit) out.push(chars.slice(i, i + limit).join(""));
+          } else {
+            const tokens = unit.match(/\S+\s*/g) || [unit];
+            let cur = "", count = 0;
+            tokens.forEach(token => {
+              const n = countEnWords(token);
+              if (cur && count + n > limit) { out.push(cur.trim()); cur = ""; count = 0; }
+              cur += token; count += n;
+            });
+            if (cur.trim()) out.push(cur.trim());
+          }
+        });
+        return out;
+      }
+
+      // 长段滑窗：每窗约 250~300 字（英文 150 词），相邻窗保留约 35% 重叠，避免病灶跨窗丢失。
+      function buildOverlapWindows(text, lang) {
+        const target = lang === "en" ? 150 : 280;
+        if (textUnitLen(text, lang) <= target * 1.18) return [text];
+        const units = boundedSentenceUnits(sentenceUnits(text, lang), lang);
+        if (units.length <= 1) return [text];
+        const windows = [];
+        let start = 0;
+        while (start < units.length) {
+          let end = start, curLen = 0;
+          while (end < units.length) {
+            const nextLen = textUnitLen(units[end], lang);
+            if (curLen > 0 && curLen + nextLen > target * 1.15 && curLen >= target * 0.80) break;
+            curLen += nextLen; end++;
+            if (curLen >= target) break;
+          }
+          if (end === start) end = Math.min(units.length, start + 1);
+          windows.push(units.slice(start, end).join(lang === "en" ? " " : "").trim());
+          if (end >= units.length) break;
+          let nextStart = start + 1;
+          let tailLen = curLen;
+          while (nextStart < end && tailLen > target * 0.35) {
+            tailLen -= textUnitLen(units[nextStart], lang);
+            nextStart++;
+          }
+          start = Math.max(start + 1, Math.min(end - 1, nextStart - 1));
+        }
+        return windows.length ? windows : [text];
+      }
+
+      // 兼容旧调用：现在与检测使用同一套预处理后的自然段，不再只识别空行。
+      function splitParagraphs(text) {
+        return normalizeParagraphs(text).paragraphs;
       }
 
       // ================== 4. 本地参考库查重 ==================
@@ -1152,13 +1696,13 @@ Notably, building transparent and locally controlled writing tools is paramount 
       }
 
       // ================== 5. 综合透明算分引擎（AI痕迹指数 + 木桶原则） ==================
-      function analyzeText(text) {
+      function analyzeTextV21Legacy(text) {
         const lang = detectEffectiveLang(text);
         const paras = splitParagraphs(text);
         const sents = splitSentences(text, lang);
         const totalUnits = lang === "en" ? countEnWords(text) : text.replace(/\s+/g, "").length;
 
-        // 1. 句长起伏度 -> 句长匀速度风险分 (0~100, 30%权重)
+      // 1. 句长起伏度 -> 句长匀速度风险分 (0~100, 单个滑窗内 25% 权重)
         const sentLens = sents.map(s => lang === "en" ? countEnWords(s) : s.replace(/\s+/g, "").length);
         const avgSent = sentLens.length ? sentLens.reduce((a, b) => a + b, 0) / sentLens.length : 0;
         const stdSent = sentLens.length > 1
@@ -1169,7 +1713,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const burstRisk = sents.length >= 2 ? Math.round(Math.max(0, Math.min(100, ((burstTarget - burstiness) / burstTarget) * 100))) : 0;
         const burstLevel = burstRisk > 55 ? "red" : (burstRisk >= 25 ? "yellow" : "green");
 
-        // 2. 高频套话命中率 -> 套话风险分 (0~100, 25%权重)
+      // 2. 高频套话命中率 -> 套话风险分 (0~100, 单个滑窗内 20% 权重)
         let tplHits = 0, tplUnits = 0;
         const matchedTpl = [];
         if (lang === "en") {
@@ -1188,7 +1732,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const tplRisk = Math.round(Math.min(100, (templateRatio / 3.2) * 100));
         const templateLevel = templateRatio > 2.0 ? "red" : (templateRatio > 0 ? "yellow" : "green");
 
-        // 3. 段首句式同构度 -> 同构风险分 (0~100, 25%权重)
+      // 3. 段首句式同构度 -> 同构风险分 (0~100, 单个滑窗内 15% 权重)
         let openerIso = 0;
         const isoParaIndices = new Set();
         if (paras.length >= 2) {
@@ -1227,7 +1771,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const openerRisk = Math.round(openerIso);
         const openerLevel = openerIso > 50 ? "red" : (openerIso >= 25 ? "yellow" : "green");
 
-        // 4. 短语复读率 -> 复读风险分 (0~100, 20%权重)
+      // 4. 短语复读率 -> 复读风险分 (0~100, 单个滑窗内 15% 权重)
         let repetition = 0;
         if (lang === "en") {
           const contentWords = (text.toLowerCase().match(/[a-z]{2,}/g) || []).filter(w => !EN_STOPWORDS.has(w));
@@ -1340,6 +1884,310 @@ Notably, building transparent and locally controlled writing tools is paramount 
         };
       }
 
+      // ================== 5.5 v2.2 滑窗探针（逐窗独立算分 + 木桶抓最差段） ==================
+      function clampRisk(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+
+      function findAbstractHits(text, lang) {
+        const rules = ABSTRACT_RULES[lang === "en" ? "en" : "zh"];
+        const hits = [], spans = [];
+        rules.forEach(rule => {
+          const re = new RegExp(rule.re.source, rule.re.flags);
+          let m;
+          while ((m = re.exec(text)) !== null) {
+            if (!m[0].length) { re.lastIndex++; continue; }
+            const s = m.index, e = s + m[0].length;
+            const covered = spans.some(sp => s >= sp[0] && e <= sp[1]);
+            if (!covered) {
+              spans.push([s, e]);
+              hits.push({ text: m[0].replace(/\s+/g, " ").trim(), label: rule.label });
+            }
+          }
+        });
+        return hits;
+      }
+
+      function countTemplateHits(text, lang) {
+        let hits = 0, units = 0;
+        const words = [];
+        if (lang === "en") {
+          const lower = text.toLowerCase();
+          EN_TEMPLATES.forEach(w => {
+            const m = lower.match(new RegExp(`\\b${w.replace(/\s+/g, "\\s+")}\\b`, "g"));
+            if (m) { hits += m.length; units += m.length * w.split(/\s+/).length; words.push(`${w}(${m.length})`); }
+          });
+        } else {
+          ZH_TEMPLATES.forEach(w => {
+            const m = text.match(new RegExp(w, "g"));
+            if (m) { hits += m.length; units += m.length * w.length; words.push(`${w}(${m.length})`); }
+          });
+        }
+        return { hits, units, words };
+      }
+
+      function repetitionRiskOf(text, lang) {
+        let repetition = 0;
+        if (lang === "en") {
+          const contentWords = (text.toLowerCase().match(/[a-z]{2,}/g) || []).filter(w => !EN_STOPWORDS.has(w));
+          const grams = new Map();
+          let total = 0, rep = 0;
+          for (let i = 0; i <= contentWords.length - 3; i++) {
+            const g = `${contentWords[i]} ${contentWords[i + 1]} ${contentWords[i + 2]}`;
+            grams.set(g, (grams.get(g) || 0) + 1);
+            total++;
+          }
+          grams.forEach(c => { if (c > 1) rep += (c - 1); });
+          repetition = total > 0 ? Number(((rep / total) * 100).toFixed(1)) : 0;
+        } else {
+          const clean = text.replace(/\s+/g, "");
+          const grams = new Map();
+          let total = 0, rep = 0;
+          for (let i = 0; i <= clean.length - 3; i++) {
+            const g = clean.slice(i, i + 3);
+            grams.set(g, (grams.get(g) || 0) + 1);
+            total++;
+          }
+          grams.forEach(c => { if (c > 1) rep += (c - 1); });
+          repetition = total > 0 ? Number(((rep / total) * 100).toFixed(1)) : 0;
+        }
+        return { repetition, risk: clampRisk((repetition / 10) * 100) };
+      }
+
+      function makeStructureSignature(text, lang, firstSent, templateOpen, abstractOpen, abstractHits) {
+        const sents = splitSentences(text, lang);
+        const lens = sents.map(s => textUnitLen(s, lang));
+        const avg = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
+        const pattern = lens.map(n => n < avg * 0.78 ? "S" : (n > avg * 1.22 ? "L" : "M")).join("");
+        const lower = text.toLowerCase();
+        const hasExample = lang === "en"
+          ? /\b(for example|for instance|such as|e\.g\.|namely|specifically)\b/.test(lower)
+          : /(例如|比如|譬如|举个例子|具体来说|具体而言|以.{1,10}为例)/.test(text);
+        const hasList = lang === "en"
+          ? /\b(first(?:ly)?|second(?:ly)?|third(?:ly)?|finally|first of all)\b/.test(lower)
+          : /(首先|其次|再次|最后|第一|第二|第三|一方面|另一方面)/.test(text);
+        const formal = templateOpen || abstractOpen || abstractHits >= 2;
+        return {
+          pattern, sentCount: sents.length, formal, templateOpen, abstractOpen, hasExample, hasList,
+          openerType: templateOpen ? "trans" : (abstractOpen ? "abstract" : "plain")
+        };
+      }
+
+      function areStructuresSimilar(a, b) {
+        if (!a || !b || a.sentCount < 3 || b.sentCount < 3) return false;
+        if (Math.abs(a.sentCount - b.sentCount) > 1) return false;
+        if (a.pattern === b.pattern && a.formal && b.formal && (a.hasExample === b.hasExample || a.hasList || b.hasList)) return true;
+        if (!(a.formal && b.formal)) return false;
+        // 句长骨架向量余弦相似度：M/L/S 分布高度一致且例子/排比位置也一致。
+        const vec = s => [s.pattern.split("S").length - 1, s.pattern.split("M").length - 1, s.pattern.split("L").length - 1];
+        const va = vec(a), vb = vec(b);
+        const dot = va.reduce((sum, v, i) => sum + v * vb[i], 0);
+        const ma = Math.sqrt(va.reduce((s, v) => s + v * v, 0)), mb = Math.sqrt(vb.reduce((s, v) => s + v * v, 0));
+        const cos = ma && mb ? dot / (ma * mb) : 0;
+        return cos >= 0.82 && a.hasExample === b.hasExample && a.openerType === b.openerType;
+      }
+
+      function scoreWindow(text, lang) {
+        const units = Math.max(1, textUnitLen(text, lang));
+        const sents = splitSentences(text, lang);
+        const lens = sents.map(s => textUnitLen(s, lang));
+        const avgSent = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
+        const std = lens.length > 1 ? Math.sqrt(lens.reduce((a, b) => a + Math.pow(b - avgSent, 2), 0) / lens.length) : 0;
+        const burstTarget = lang === "en" ? 9.5 : 13.0;
+        const burstRisk = sents.length >= 2 ? clampRisk(((burstTarget - std) / burstTarget) * 100) : 0;
+
+        const tpl = countTemplateHits(text, lang);
+        const templateRatio = Number(((tpl.units / units) * 100).toFixed(2));
+        const tplRisk = clampRisk((templateRatio / 3.0) * 100 + (tpl.hits >= 2 ? 8 : 0));
+
+        const firstSent = sents[0] || text;
+        const trimmed = firstSent.replace(/^[“"「『（(\s]+/, "");
+        let templateOpen = false;
+        if (lang === "en") {
+          const lower = trimmed.toLowerCase();
+          templateOpen = EN_OPENERS.some(op => lower.startsWith(op + " ") || lower.startsWith(op + ",")) || /^by\s+[a-z]+ing\b/.test(lower);
+        } else {
+          templateOpen = ZH_OPENERS.some(op => trimmed.startsWith(op));
+        }
+        const headSnippet = lang === "en" ? firstSent.slice(0, 95) : firstSent.slice(0, 44);
+        const abstractHits = findAbstractHits(text, lang);
+        const abstractOpen = findAbstractHits(headSnippet, lang).length > 0;
+        const openerScore = templateOpen ? 48 : (abstractOpen ? 56 : 0);
+        const openerRisk = clampRisk(openerScore);
+
+        const rep = repetitionRiskOf(text, lang);
+        const abstractUnits = lang === "en" ? units / 100 : units / 100;
+        const density = Number((abstractHits.length / Math.max(0.25, abstractUnits)).toFixed(2));
+        const abstractRisk = clampRisk(density * 27);
+        const labels = Array.from(new Set(abstractHits.map(h => h.label)));
+
+        const score = clampRisk(burstRisk * 0.25 + tplRisk * 0.20 + openerRisk * 0.15 + rep.risk * 0.15 + abstractRisk * 0.25);
+        let level = score >= 56 ? "red" : (score >= 30 ? "yellow" : "green");
+        if (abstractRisk >= 72 || (abstractRisk >= 45 && openerScore >= 45)) level = "red";
+        else if (level === "green" && (abstractRisk >= 38 || tpl.hits >= 2) && score >= 24) level = "yellow";
+
+        const causes = [];
+        if (labels.length) {
+          const samples = abstractHits.slice(0, 3).map(h => `“${h.text.length > 20 ? h.text.slice(0, 20) + "…" : h.text}”`).join("、");
+          causes.push(`抽象动宾/工整排比密度偏高（${samples}）`);
+        }
+        if (tpl.words.length) causes.push(`套话命中（${tpl.words.slice(0, 3).join("、")}）`);
+        if (openerScore >= 40) causes.push(templateOpen ? "窗口开头是模板过渡词" : "窗口开头直接堆叠抽象动宾");
+        if (burstRisk >= 35 && sents.length >= 2) causes.push("窗口内句长过于均匀");
+        if (rep.risk >= 30) causes.push("局部短语复读偏高");
+
+        const shape = makeStructureSignature(text, lang, firstSent, templateOpen, abstractOpen, abstractHits.length);
+        return {
+          text, units, sentCount: sents.length, burstiness: Number(std.toFixed(1)), burstAvg: Number(avgSent.toFixed(1)), burstRisk,
+          templateRatio, tplRisk, tplHits: tpl.hits, matchedTpl: tpl.words,
+          openerIso: openerScore, openerRisk, templateOpen, abstractOpen,
+          repetition: rep.repetition, repRisk: rep.risk,
+          abstractDensity: density, abstractRisk, abstractHits, abstractLabels: labels,
+          score, level, causes: causes.length ? causes : ["未发现明显模板腔"], shape
+        };
+      }
+
+      function analyzeText(text) {
+        const raw = String(text || "");
+        const lang = detectEffectiveLang(raw);
+        const norm = normalizeParagraphs(raw, lang);
+        const windows = norm.scored.map(w => Object.assign({}, w, scoreWindow(w.text, lang)));
+        const comparedWindows = windows.length;
+        const activeBase = norm.paragraphs.map((p, i) => ({ p, i })).filter(o => !norm.titleFlags[o.i] && !norm.shortFlags[o.i]);
+
+        // 相邻原始自然段之间的结构雷同：只在真正不同的自然段之间比较，避免长段自己的重叠窗自比。
+        const seqPairs = [], seqNums = new Set();
+        for (let i = 1; i < windows.length; i++) {
+          const a = windows[i - 1], b = windows[i];
+          if (a.pNum === b.pNum) continue;
+          if (areStructuresSimilar(a.shape, b.shape)) {
+            seqPairs.push({ a: a.pNum, b: b.pNum, aWin: a.winIdx, bWin: b.winIdx });
+            seqNums.add(a.pNum); seqNums.add(b.pNum);
+          }
+        }
+
+        const redWins = windows.filter(w => w.level === "red");
+        const warnWins = windows.filter(w => w.level === "yellow");
+        const redParaNums = new Set(redWins.map(w => w.pNum));
+        const highRiskParas = Array.from(redParaNums).sort((a, b) => a - b);
+        // 降级线按自然段计：一个长段拆成多个窗口也只算一段，避免窗口数量改写“段落占比”。
+        const hotRatio = activeBase.length ? activeBase.filter(o => redParaNums.has(o.i + 1)).length / activeBase.length : 0;
+        const hotWinRatio = comparedWindows ? redWins.length / comparedWindows : 0;
+        const warnRatio = comparedWindows ? warnWins.length / comparedWindows : 0;
+        const avgWindowScore = comparedWindows ? windows.reduce((s, w) => s + w.score, 0) / comparedWindows : 0;
+        const worstWin = windows.slice().sort((a, b) => b.score - a.score || b.abstractRisk - a.abstractRisk)[0] || null;
+        const worstScore = worstWin ? worstWin.score : 0;
+        const seqPairsUnique = new Set(seqPairs.map(p => `${p.a}-${p.b}`)).size;
+
+        let aiIndex = Math.max(avgWindowScore, worstScore);
+        if (hotRatio >= 0.2) aiIndex = Math.max(aiIndex, 56);
+        if (hotRatio >= 0.5 || seqPairsUnique >= 1) aiIndex = Math.max(aiIndex, 61);
+        if (warnRatio >= 0.4) aiIndex = Math.max(aiIndex, 31);
+        aiIndex = clampRisk(aiIndex);
+        let aiLevel = aiIndex > 55 ? "red" : (aiIndex >= 25 ? "yellow" : "green");
+        if ((hotRatio >= 0.2 || seqPairsUnique >= 1) && aiLevel === "green") aiLevel = "yellow";
+
+        // 最差窗口决定各细项展示，避免用全篇均值把核心论述段的病灶冲淡。
+        const worst = worstWin || {
+          burstiness: 0, burstRisk: 0, templateRatio: 0, tplRisk: 0, tplHits: 0, matchedTpl: [],
+          openerIso: 0, openerRisk: 0, repetition: 0, repRisk: 0, abstractDensity: 0, abstractRisk: 0,
+          abstractHits: [], abstractLabels: [], causes: [], text: "", pNum: 0, sentCount: 0
+        };
+        const burstiness = worst.burstiness, burstRisk = worst.burstRisk;
+        const templateRatio = worst.templateRatio, tplRisk = worst.tplRisk;
+        const openerIso = worst.openerIso, openerRisk = worst.openerRisk;
+        const repetition = worst.repetition, repRisk = worst.repRisk;
+        const abstractDensity = worst.abstractDensity, abstractRisk = worst.abstractRisk;
+        const burstLevel = burstRisk > 55 ? "red" : (burstRisk >= 25 ? "yellow" : "green");
+        const templateLevel = tplRisk > 55 ? "red" : (tplRisk >= 25 ? "yellow" : "green");
+        const openerLevel = openerRisk > 50 ? "red" : (openerRisk >= 25 ? "yellow" : "green");
+        const repLevel = repRisk > 55 ? "red" : (repRisk >= 25 ? "yellow" : "green");
+        const abstractLevel = abstractRisk > 60 ? "red" : (abstractRisk >= 30 ? "yellow" : "green");
+        const tplHits = worst.tplHits, matchedTpl = worst.matchedTpl;
+
+        // 段落节奏感仍按自然段长度计算（仅正文段，不含标题/极短碎行）。
+        let paraCv = 0, rhythmLevel = "green";
+        if (activeBase.length >= 2) {
+          const pLens = activeBase.map(o => textUnitLen(o.p, lang));
+          const pAvg = pLens.reduce((a, b) => a + b, 0) / pLens.length;
+          const pStd = Math.sqrt(pLens.reduce((a, b) => a + Math.pow(b - pAvg, 2), 0) / pLens.length);
+          paraCv = pAvg > 0 ? Number(((pStd / pAvg) * 100).toFixed(1)) : 0;
+          rhythmLevel = paraCv < 10 ? "red" : (paraCv < 20 ? "yellow" : "green");
+        }
+
+        const plag = runLocalPlagiarism(norm.text, lang);
+        state.plagResult = plag;
+
+        const rank = { green: 0, yellow: 1, red: 2 };
+        const overallRank = Math.max(rank[aiLevel], plag.enabled ? rank[plag.level] : 0);
+        const overall = overallRank === 2 ? "red" : (overallRank === 1 ? "yellow" : "green");
+
+        // 每个自然段聚合其全部窗口；短行/标题明确标为不参与计分。
+        const paraDiagnoses = norm.paragraphs.map((p, idx) => {
+          const pNum = idx + 1;
+          if (norm.titleFlags[idx]) {
+            return { pNum, level: "green", excluded: true, excludedReason: "疑似标题或序号，不参与正文计分", causes: [], windows: [], pTplWords: [], pCollisions: [] };
+          }
+          if (norm.shortFlags[idx]) {
+            return { pNum, level: "green", excluded: true, excludedReason: "极短碎行（不足计分门槛），不参与段首同构与句长惩罚", causes: [], windows: [], pTplWords: [], pCollisions: [] };
+          }
+          const wins = windows.filter(w => w.pNum === pNum);
+          const worstP = wins.slice().sort((a, b) => b.score - a.score)[0];
+          const causes = [];
+          if (wins.length > 1) causes.push(`本段拆成 ${wins.length} 个检测窗口，最差窗口得分 ${worstP ? worstP.score : 0}`);
+          wins.forEach(w => w.causes.forEach(c => { if (!causes.includes(c) && c !== "未发现明显模板腔") causes.push(c); }));
+          if (seqNums.has(pNum)) causes.push("与相邻段落结构高度雷同（句长骨架与论证起手）");
+          const pCollisions = plag.enabled && plag.paraHits.has(pNum) ? plag.paraHits.get(pNum) : [];
+          if (pCollisions.length) causes.push(`撞车参考文献 ${pCollisions.length} 处`);
+          let level = worstP ? worstP.level : "green";
+          if (pCollisions.length > 1) level = "red";
+          else if (pCollisions.length === 1 && level === "green") level = "yellow";
+          return {
+            pNum, level, excluded: false, excludedReason: "", causes,
+            score: worstP ? worstP.score : 0, worstWindow: worstP ? worstP.winIdx : 0,
+            windows: wins, pTplWords: worstP ? Array.from(new Set(wins.flatMap(w => w.matchedTpl))) : [],
+            pCollisions
+          };
+        });
+
+        const causesSummary = [];
+        if (redWins.length || warnWins.length) {
+          const flagged = windows.filter(w => w.level !== "green").sort((a, b) => b.score - a.score);
+          const hotDesc = flagged.slice(0, 4).map(w => `第 ${w.pNum} 段${w.winTotal > 1 ? `·窗口${w.winIdx}/${w.winTotal}` : ""}（${w.score} 分，${w.causes.filter(c => c !== "未发现明显模板腔").slice(0, 2).join("；")}）`).join("；");
+          causesSummary.push(`木桶抓差：${windows.length} 个计分窗口中有 ${redWins.length} 个红灯、${warnWins.length} 个黄灯；最差窗口为第 ${worst.pNum} 段${worst.winTotal > 1 ? `·窗口${worst.winIdx}/${worst.winTotal}` : ""}。高危明细：${hotDesc}`);
+          if (hotRatio >= 0.2) causesSummary.push(`高风险段落占比 ${Math.round(hotRatio * 100)}%（${activeBase.length} 个计分自然段中有 ${highRiskParas.length} 段红灯，已达 ≥20% 降级线），综合判级不再被平淡段落平均掉`);
+        }
+        if (seqPairs.length) {
+          const pairs = Array.from(new Set(seqPairs.map(p => `第 ${p.a} 段→第 ${p.b} 段`))).slice(0, 4).join("、");
+          causesSummary.push(`连续结构雷同：${pairs} 的句长骨架、论证起手或例证位置高度相似`);
+        }
+        if (plag.enabled && plag.level !== "green") {
+          causesSummary.push(`文献重合率 ${plag.rate}%（共撞车 ${plag.hitCount} 处，建议优先拆解标红句）`);
+        }
+        if (!causesSummary.length) {
+          causesSummary.push(`逐窗扫描 ${windows.length} 个窗口，最差窗口 ${worst.score} 分，未发现成片高危段或连续同构。`);
+        }
+
+        const hotspots = windows.filter(w => w.level !== "green").map(w => ({
+          pNum: w.pNum, winIdx: w.winIdx, winTotal: w.winTotal, score: w.score, level: w.level,
+          causes: w.causes.filter(c => c !== "未发现明显模板腔"), isVirtual: w.isVirtual
+        })).sort((a, b) => b.score - a.score);
+        const hotRatioPct = activeBase.length ? Math.round(hotRatio * 100) : 0;
+
+        return {
+          lang, totalUnits: textUnitLen(norm.text, lang), paraCount: norm.paragraphs.length, sentCount: splitSentences(norm.text, lang).length,
+          aiIndex, aiLevel, overall,
+          avgWindowScore: Math.round(avgWindowScore), worstScore, comparedWindows, highRiskParas, hotRatio, hotRatioPct,
+          activeParaCount: activeBase.length, hotWindowCount: redWins.length, hotWindowRatioPct: Math.round(hotWinRatio * 100),
+          burstiness, burstRisk, burstLevel,
+          templateRatio, tplRisk, templateLevel, tplHits, matchedTpl,
+          openerIso, openerRisk, openerLevel,
+          repetition, repRisk, repLevel,
+          abstractDensity, abstractRisk, abstractLevel, abstractHits: worst.abstractHits, abstractLabels: worst.abstractLabels,
+          paraCv, rhythmLevel,
+          plag, causesSummary, paraDiagnoses, hotspots, windows, seqPairs,
+          normalized: norm
+        };
+      }
+
       // ================== 6. 界面渲染 ==================
       function levelColor(level) {
         return level === "red" ? "var(--red)" : (level === "yellow" ? "var(--yellow)" : "var(--green)");
@@ -1353,23 +2201,33 @@ Notably, building transparent and locally controlled writing tools is paramount 
       function updateTextStats() {
         const text = els.sourceInput.value;
         const lang = detectEffectiveLang(text);
-        const paras = splitParagraphs(text).length;
-        const sents = splitSentences(text, lang).length;
+        const norm = normalizeParagraphs(text, lang);
+        const paras = norm.paragraphs.length;
+        const sents = splitSentences(norm.text, lang).length;
         const count = lang === "en" ? `${countEnWords(text)} 词` : `${text.replace(/\s+/g, "").length} 字`;
-        els.textStats.textContent = `${count} · ${paras} 段 · ${sents} 句`;
+        let suffix = "";
+        if (norm.meta.joinedCount) suffix += " · 已拼接硬回车";
+        if (norm.meta.virtualSliced) suffix += " · 将虚拟切片";
+        els.textStats.textContent = `${count} · ${paras} 段 · ${sents} 句${suffix}`;
         const prefix = state.langMode === "auto" ? "自动识别：" : "手动锁定：";
         els.langStatus.textContent = `${prefix}${lang === "en" ? "英文规则" : "中文规则"}`;
       }
 
       function updateRoundUI() {
         const hitLimit = state.rounds >= MAX_ROUNDS;
-        els.roundText.textContent = `已润色 ${state.rounds} / ${MAX_ROUNDS} 轮`;
+        const busy = state.isRunning;
+        const forced = els.forceDeep.checked;
+        els.roundText.textContent = busy
+          ? `正在改写第 ${state.rounds + 1} / ${MAX_ROUNDS} 轮…`
+          : `已润色 ${state.rounds} / ${MAX_ROUNDS} 轮${forced ? " · 下一轮强制深度重构" : ""}`;
         els.roundText.style.color = hitLimit ? "var(--yellow)" : "var(--text)";
         els.brakeWarn.classList.toggle("show", hitLimit);
-        els.btnRewriteRound.disabled = hitLimit;
-        els.btnRewriteFromProbe.disabled = hitLimit;
-        els.btnRewriteRound.textContent = hitLimit ? "已达防改崩上限" : "定向润色一轮";
-        els.btnRewriteFromProbe.textContent = hitLimit ? "已达上限" : "按病因定向润色";
+        els.btnRewriteRound.disabled = hitLimit || busy;
+        els.btnRewriteFromProbe.disabled = hitLimit || busy;
+        els.btnRewriteRound.textContent = hitLimit ? "已达防改崩上限" : (busy ? "正在改写，请稍候…" : (forced ? "强制重构全文" : "定向润色一轮"));
+        els.btnRewriteFromProbe.textContent = hitLimit ? "已达上限" : (busy ? "正在改写…" : (forced ? "强制重构全文" : "按病因定向润色"));
+        els.forceBox.classList.toggle("active", els.forceDeep.checked);
+        els.localSimNote.classList.toggle("show", state.engine === "local");
       }
 
       function renderFeedbackCards() {
@@ -1381,13 +2239,15 @@ Notably, building transparent and locally controlled writing tools is paramount 
             return;
           }
           const hasRb = fb.rollbacks.length > 0;
-          card.className = `feedback-card show ${hasRb ? "has-rollback" : "all-ok"}`;
-          let html = `<div style="font-weight:700;margin-bottom:4px;">本轮定向润色结果（${fb.tierName} · ${fb.styleLabel}）</div>`;
+          const hasLockRb = fb.rollbacks.some(r => r.type === "lock");
+          card.className = `feedback-card show ${hasLockRb ? "has-lock-rollback" : (hasRb ? "has-rollback" : "all-ok")}`;
+          let html = `<div style="font-weight:700;margin-bottom:4px;">本轮定向润色结果（${escapeHtml(fb.engineLabel || "纯本地规则")} · ${escapeHtml(fb.tierName || "")} · ${escapeHtml(fb.styleLabel || "")}${fb.forced ? " · 强制深度重构" : ""}）</div>`;
           html += `<div>• 成功改写：${fb.changedParas.length ? "第 " + fb.changedParas.join("、") + " 段" : "无段落发生实质改动（建议调高力度或接大模型接口）"}</div>`;
           if (hasRb) {
             html += `<div style="color:#fde047;margin-top:4px;font-weight:600;">• 触发防改崩自动回退（已保留原段，未静默跳过）：</div>`;
             fb.rollbacks.forEach(r => {
-              html += `<div style="color:#fde047;padding-left:8px;">- 第 ${r.pNum} 段：${escapeHtml(r.reason)}</div>`;
+              const isLock = r.type === "lock";
+              html += `<div class="${isLock ? "rollback-lock-line" : ""}" style="color:${isLock ? "#fca5a5" : "#fde047"};padding-left:8px;line-height:1.6;font-weight:${isLock ? "800" : "500"};">- 第 ${r.pNum} 段：${escapeHtml(r.reason)}${isLock ? "【红色警示：改稿丢锁，已强制回退】" : ""}</div>`;
             });
           }
           card.innerHTML = html;
@@ -1431,26 +2291,81 @@ Notably, building transparent and locally controlled writing tools is paramount 
         }
 
         const res = analyzeText(text);
+        const deep = getCurrentDeepAudit();
+        const fused = fuseDeepRisk(res, deep);
+        const remote = state.engine !== "local";
+        const deepParaMap = new Map((deep ? deep.paragraphs : []).map(p => [p.paragraph, p]));
+        const deepFlagged = deep
+          ? deep.paragraphs.filter(p => p.overall >= 25).slice().sort((a, b) => b.overall - a.overall)
+          : [];
         const vMap = {
           green:  { title: "绿灯 · 较自然（低风险）", badge: "综合较自然" },
           yellow: { title: "黄灯 · 疑似共创或局部偏齐", badge: "建议微调" },
           red:    { title: "红灯 · 模板腔或重合偏高", badge: "高风险" }
         };
-        const v = vMap[res.overall];
+        const v = vMap[fused.overall];
         const hitLimit = state.rounds >= MAX_ROUNDS;
+        const deepButtonLabel = state.isAuditing ? "大模型正在逐段复检…" : (deep ? "重新用大模型深度复检" : "用大模型深度复检");
+        const deepFlagHtml = deepFlagged.length ? deepFlagged.map(p => {
+          const lv = p.overall > 55 ? "red" : "yellow";
+          return `<div class="deep-flag-item">
+            <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+              <strong style="color:${levelColor(lv)};">第 ${p.paragraph} 段 · 大模型综合 ${p.overall}%</strong>
+              <button type="button" data-focus-para="${p.paragraph}">定位到本段</button>
+            </div>
+            <div class="deep-dim-grid">
+              <div class="deep-dim"><div class="deep-dim-name">用词可预测度</div><div class="deep-dim-val" style="color:${levelColor(p.smoothness > 55 ? "red" : p.smoothness >= 25 ? "yellow" : "green")};">${p.smoothness}</div></div>
+              <div class="deep-dim"><div class="deep-dim-name">模板化论证</div><div class="deep-dim-val" style="color:${levelColor(p.templateArgument > 55 ? "red" : p.templateArgument >= 25 ? "yellow" : "green")};">${p.templateArgument}</div></div>
+              <div class="deep-dim"><div class="deep-dim-name">过渡机械感</div><div class="deep-dim-val" style="color:${levelColor(p.mechanicalTransition > 55 ? "red" : p.mechanicalTransition >= 25 ? "yellow" : "green")};">${p.mechanicalTransition}</div></div>
+            </div>
+            <div>${escapeHtml(p.reason)}</div>
+            ${p.evidence.length ? `<div style="margin-top:3px;color:#cbd5e1;">原文依据：${p.evidence.map(x => `“${escapeHtml(x)}”`).join("、")}</div>` : ""}
+          </div>`;
+        }).join("") : `<div style="color:var(--green);">大模型未发现达到关注线的段落；它只能补充文风线索，不能证明作者身份。</div>`;
+        const deepBoxHtml = deep ? `
+          <div class="deep-box">
+            <div class="deep-box-title">
+            <span>大模型深度复检 · 已与本地滑窗融合（取较高风险）</span>
+              ${levelBadge(fused.aiLevel, `融合后 AI 指数 ${fused.aiIndex}%`)}
+            </div>
+            <div style="color:var(--text-muted);font-size:12px;">${escapeHtml(deep.engineLabel)} · ${escapeHtml(deep.model)} · 已评估 ${deep.covered}/${deep.total} 段 · ${escapeHtml(deep.checkedAt || "")}${deep.covered < deep.total ? "（模型漏答的段落仅按本地滑窗判断）" : ""}</div>
+            ${deep.aiIndex >= 25 ? `<div style="margin-top:5px;color:#fecaca;">大模型最高风险 ${deep.aiIndex}%。${deep.summary ? escapeHtml(deep.summary) : ""}</div>` : ""}
+            ${deep.summary && deep.aiIndex < 25 ? `<div style="margin-top:5px;color:#bfdbfe;">${escapeHtml(deep.summary)}</div>` : ""}
+            ${deepFlagHtml}
+            <div style="margin-top:6px;color:var(--text-muted);font-size:11.5px;">温度固定为 0，只做逐段文风研判；不是官方 AIGC 报告，也不上传到本工具以外的服务器。</div>
+          </div>` : "";
+
+        const hotspotHtml = `
+          <div class="card" id="hotspotCard" style="margin-bottom:10px;">
+            <div class="section-title" style="font-size:15px;"><span>高危病段 · 木桶抓最差段</span>${levelBadge(fused.overall, fused.overall === "red" ? "需优先改稿" : fused.overall === "yellow" ? "局部翻车" : "暂未发现成片高危")}</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.55;">
+              共 ${res.paraCount} 个自然段，其中 ${res.activeParaCount} 段参与计分，拆出 ${res.comparedWindows} 个窗口；最差窗口 <strong style="color:${levelColor(res.worstScore > 55 ? "red" : res.worstScore >= 25 ? "yellow" : "green")};">${res.worstScore} 分</strong>；
+              高风险段落占比 <strong>${res.hotRatioPct}%</strong>（${res.activeParaCount ? `${res.highRiskParas.length}/${res.activeParaCount} 段红灯` : "无计分段落"}，达到 20% 直接降级）；红灯窗口 ${res.hotWindowCount}/${res.comparedWindows}；连续结构同构 <strong>${res.seqPairs.length} 组</strong>。
+              ${res.highRiskParas.length ? `红灯段落：第 ${res.highRiskParas.join("、")} 段。` : ""}
+            </div>
+            <div class="hotspot-list">
+              ${res.hotspots.length ? res.hotspots.map(w => {
+                const causeText = w.causes.length ? w.causes.join("；") : "检测到偏模板化的结构";
+                const label = `第 ${w.pNum} 段${w.winTotal > 1 ? ` · 切片 ${w.winIdx}/${w.winTotal}` : ""}`;
+                return `<button type="button" class="hotspot-btn ${w.level === "yellow" ? "adj" : ""}" data-focus-window="${w.pNum}|${w.winIdx}">
+                  <strong>${label}<br>${w.score} 分</strong><span>${escapeHtml(causeText)}</span><em>点击定位 ›</em>
+                </button>`;
+              }).join("") : `<div style="font-size:12.5px;color:var(--green);">所有窗口均未触发红黄预警。AI 味通常藏在长文里的核心论证段，不能只看全文均值；可再用大模型复检补充判断。</div>`}
+            </div>
+          </div>`;
 
         els.verdictContainer.innerHTML = `
-          <div class="verdict-card status-${res.overall}">
+          <div class="verdict-card status-${fused.overall}">
             <div class="verdict-top">
-              <h2 class="verdict-title" style="color:${levelColor(res.overall)}">${v.title}</h2>
-              ${levelBadge(res.overall, v.badge)}
+              <h2 class="verdict-title" style="color:${levelColor(fused.overall)}">${v.title}</h2>
+              ${levelBadge(fused.overall, v.badge)}
             </div>
 
             <div class="dual-score-grid">
               <div class="score-box">
-                <div class="score-label">本地 AI 痕迹指数</div>
-                <div class="score-big" style="color:${levelColor(res.aiLevel)}">${res.aiIndex}%</div>
-                <div class="score-sub">绿 &lt;25% · 黄 25~55% · 红 &gt;55%</div>
+                <div class="score-label">${deep ? "本地 + 大模型融合 AI 指数" : "本地滑窗 AI 痕迹指数"}</div>
+                <div class="score-big" style="color:${levelColor(fused.aiLevel)}">${fused.aiIndex}%</div>
+            <div class="score-sub">${deep ? `本地滑窗 ${res.aiIndex}% · 大模型最高 ${deep.aiIndex}% · 融合后 ${fused.aiIndex}%` : `绿 &lt;25% · 黄 25~55% · 红 &gt;55%`}</div>
               </div>
               <div class="score-box">
                 <div class="score-label">文献重合率</div>
@@ -1470,6 +2385,11 @@ Notably, building transparent and locally controlled writing tools is paramount 
               <button class="btn btn-sm btn-primary btn-block" id="btnTargetedFromVerdict" type="button" style="margin-top:9px;" ${hitLimit ? "disabled" : ""}>
                 ${hitLimit ? "已达防改崩上限（可重置轮次）" : "按病因定向润色一轮"}
               </button>
+              ${remote
+                ? `<button class="btn btn-sm btn-block" id="btnDeepAudit" type="button" style="margin-top:7px;" ${state.isAuditing ? "disabled" : ""}>${deepButtonLabel}</button>
+                   <div style="font-size:11.5px;color:var(--text-muted);margin-top:4px;">温度 0 · 逐段输出结构化结果，再与本地滑窗融合。专抓逃过套话词表的平滑 AI 段落。</div>`
+                : `<div class="engine-local-note" style="margin:9px 0 0;">当前是纯本地规则。到「接口与引擎设置」选本地千问或填云端密钥，即可解锁「用大模型深度复检」。</div>`}
+              ${state.deepAuditError ? `<div class="connection-status fail" role="alert">深度复检失败：${escapeHtml(state.deepAuditError)}</div>` : ""}
             </div>
 
             <details class="drawer">
@@ -1478,11 +2398,14 @@ Notably, building transparent and locally controlled writing tools is paramount 
                 <span>展开</span>
               </summary>
               <div class="drawer-body formula-box">
-                <div>1. <strong>本地 AI 痕迹指数</strong> = 句长匀速度风险(${res.burstRisk})×30% + 套话密度风险(${res.tplRisk})×25% + 段首同构(${res.openerRisk})×25% + 短语复读风险(${res.repRisk})×20% = <strong>${res.aiIndex}%</strong>。</div>
-                <div>2. <strong>木桶综合原则</strong>：取「本地 AI 痕迹指数」与「文献重合率」中风险更高者作为综合灯号，绝不平均抵消。</div>
+                <div>1. <strong>每个窗口分别算风险</strong>：句长匀速度风险(${res.burstRisk})×25% + 套话密度风险(${res.tplRisk})×20% + 段首同构(${res.openerRisk})×15% + 短语复读风险(${res.repRisk})×15% + 抽象动宾/工整排比风险(${res.abstractRisk})×25%，按最差窗口展示细项。</div>
+                <div>2. <strong>木桶原则</strong>：取各窗口较高分，只要高风险自然段占比达 20% 或出现相邻段落结构雷同，就不再被全文均值稀释。大模型连接后，再取它的最高段风险参与融合。</div>
+                <div>3. <strong>本结果不是官方定论</strong>：综合灯号同时取本地 AI 风险、文献重合率中的较高者；AI 指数只是写作风格线索，不能证明作者身份。</div>
               </div>
             </details>
           </div>
+          ${hotspotHtml}
+          ${deepBoxHtml}
         `;
 
         const activeWordlist = res.lang === "en" ? EN_TEMPLATES : ZH_TEMPLATES;
@@ -1493,7 +2416,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
               <span class="metric-val" style="color:${levelColor(res.burstLevel)}">${res.burstiness}</span>
             </div>
             <div class="progress"><div class="progress-bar" style="width:${Math.min(100, Math.round(res.burstiness * 7))}%;background:${levelColor(res.burstLevel)};"></div></div>
-            <div class="metric-sub">共 ${res.sentCount} 句 · 匀速度风险分 ${res.burstRisk}/100（权重 30%）</div>
+            <div class="metric-sub">展示最差窗口的细项 · 匀速度风险 ${res.burstRisk}/100（权重 25%）</div>
           </div>
 
           <div class="metric-card">
@@ -1502,7 +2425,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
               <span class="metric-val" style="color:${levelColor(res.templateLevel)}">${res.templateRatio}%</span>
             </div>
             <div class="progress"><div class="progress-bar" style="width:${res.tplRisk}%;background:${levelColor(res.templateLevel)};"></div></div>
-            <div class="metric-sub">命中 ${res.tplHits} 次 · 风险分 ${res.tplRisk}/100（权重 25%）</div>
+            <div class="metric-sub">最差窗口命中 ${res.tplHits} 次 · 风险 ${res.tplRisk}/100（权重 20%）</div>
             <details class="drawer" style="margin-top:8px;">
               <summary style="font-size:12px;color:#93c5fd;"><span>查看内置${res.lang === "en" ? "英文" : "中文"}套话词库（${activeWordlist.length} 词）</span><span>展开</span></summary>
               <div class="drawer-body" style="margin-top:6px;padding-top:6px;"><div class="word-pills">${activeWordlist.map(w => `<span class="word-pill">${escapeHtml(w)}</span>`).join("")}</div></div>
@@ -1515,7 +2438,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
               <span class="metric-val" style="color:${levelColor(res.openerLevel)}">${res.openerIso}%</span>
             </div>
             <div class="progress"><div class="progress-bar" style="width:${res.openerRisk}%;background:${levelColor(res.openerLevel)};"></div></div>
-            <div class="metric-sub">检查连续段落起手式雷同程度（权重 25%）</div>
+            <div class="metric-sub">连续固定起手、相邻段落结构雷同会被单独拎出（权重 15%）</div>
           </div>
 
           <div class="metric-card">
@@ -1524,7 +2447,17 @@ Notably, building transparent and locally controlled writing tools is paramount 
               <span class="metric-val" style="color:${levelColor(res.repLevel)}">${res.repetition}%</span>
             </div>
             <div class="progress"><div class="progress-bar" style="width:${res.repRisk}%;background:${levelColor(res.repLevel)};"></div></div>
-            <div class="metric-sub">${res.lang === "en" ? "已过滤常见虚词，按实词短语计算" : "按连续 3 字短语计算"}（权重 20%）</div>
+            <div class="metric-sub">${res.lang === "en" ? "已过滤常见虚词，按实词短语计算" : "按连续 3 字短语计算"}（权重 15%）</div>
+          </div>
+
+          <div class="metric-card">
+            <div class="metric-head">
+              <div class="metric-name-wrap"><span class="metric-name">抽象动宾 / 工整排比</span><button class="help-btn" type="button" data-help="abstractDensity">？</button></div>
+              <span class="metric-val" style="color:${levelColor(res.abstractLevel)}">${res.abstractDensity}</span>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width:${res.abstractRisk}%;background:${levelColor(res.abstractLevel)};"></div></div>
+            <div class="metric-sub">例如“提升……效率 / 构建……体系 / 赋能……发展”及 not only…but also（每百字风险密度，权重 25%）</div>
+            ${(res.abstractLabels && res.abstractLabels.length) ? `<div class="word-pills" style="margin-top:6px;">${res.abstractLabels.map(x => `<span class="word-pill">${escapeHtml(x)}</span>`).join("")}</div>` : ""}
           </div>
 
           <div class="metric-card">
@@ -1548,24 +2481,66 @@ Notably, building transparent and locally controlled writing tools is paramount 
           </div>
         `;
 
-        // 逐段诊断列表
-        const paras = splitParagraphs(text);
+        // 逐段诊断列表：每个自然段下可展开它的全部滑窗，独立呈现最差窗口。
+        const paras = res.normalized.paragraphs;
         els.paraCheckList.innerHTML = paras.map((p, idx) => {
           const diag = res.paraDiagnoses[idx];
-          const cardCls = diag.level === "red" ? "para-red" : (diag.level === "yellow" ? "para-warn" : "");
+          const pNum = idx + 1;
+          const deepP = deepParaMap.get(pNum);
+          const cardCls = diag.excluded ? "para-green" : (diag.level === "red" ? "para-red" : (diag.level === "yellow" ? "para-warn" : "para-green"));
           const lenStr = res.lang === "en" ? `${countEnWords(p)} 词` : `${p.replace(/\s+/g, "").length} 字`;
+          const badgeHtml = diag.excluded
+            ? `<span class="badge badge-neutral">${state.engine === "local" ? "不参与计分" : "未计分"}</span>`
+            : levelBadge(diag.level, diag.level === "red" ? "高风险" : (diag.level === "yellow" ? "需微调" : "较自然"));
+          const windowsHtml = diag.windows.length ? `
+            <details class="window-details">
+              <summary>查看本段 ${diag.windows.length} 个检测切片（滑窗独立打分）</summary>
+              ${diag.windows.map(w => `
+                <div class="window-row ${w.level === "red" ? "hot" : (w.level === "yellow" ? "warn" : "")}" data-window-key="${pNum}|${w.winIdx}">
+                  <div class="window-row-head">${w.winTotal > 1 ? `切片 ${w.winIdx}/${w.winTotal}` : "整段窗口"} · ${w.score} 分 · 句长 ${w.burstiness} / 套话 ${w.templateRatio}% / 抽象动宾 ${w.abstractDensity}${w.overlap ? ` · 与上一窗重叠 ${w.overlap} 字/词` : ""}</div>
+                  <div class="window-row-text">${escapeHtml(w.text)}</div>
+                </div>
+              `).join("")}
+            </details>` : "";
+          const deepParaHtml = deepP ? `<div class="deep-para-tag">大模型复检：综合 ${deepP.overall}%（用词可预测 ${deepP.smoothness} · 模板化论证 ${deepP.templateArgument} · 过渡机械感 ${deepP.mechanicalTransition}）<br>${escapeHtml(deepP.reason)}</div>` : "";
           return `
-            <div class="para-card ${cardCls}">
+            <div class="para-card ${cardCls}" data-para-card="${pNum}" tabindex="-1">
               <div class="para-meta">
-                <span>第 ${idx + 1} 段 · ${lenStr}</span>
-                ${levelBadge(diag.level, diag.level === "red" ? "高风险" : (diag.level === "yellow" ? "需微调" : "较自然"))}
+                <span>第 ${pNum} 段 · ${lenStr}</span>
+                ${badgeHtml}
               </div>
+              ${diag.excluded
+                ? `<div class="para-score-line" style="color:var(--text-muted);">${escapeHtml(diag.excludedReason)}</div>`
+                : `<div class="para-score-line">本段木桶分：${diag.score} 分${diag.windows.length > 1 ? ` · 取最差切片（共 ${diag.windows.length} 窗）` : ""}</div>`}
               ${diag.causes.length ? `<div style="font-size:12px;color:#fde047;margin-bottom:6px;">病因：${escapeHtml(diag.causes.join("；"))}</div>` : ""}
+              ${deepParaHtml}
               <div class="para-text">${escapeHtml(p)}</div>
-              <button class="btn btn-sm" type="button" data-rewrite-para="${idx}" ${hitLimit ? "disabled" : ""}>${hitLimit ? "已达上限" : "单段定向润色"}</button>
+              ${windowsHtml}
+              ${diag.excluded ? "" : `<button class="btn btn-sm" type="button" data-rewrite-para="${idx}" ${hitLimit || state.isRunning ? "disabled" : ""}>${hitLimit ? "已达上限" : "单段定向润色"}</button>`}
             </div>
           `;
         }).join("");
+      }
+
+      function focusProbeTarget(pNum, winIdx) {
+        const card = els.paraCheckList.querySelector(`[data-para-card="${pNum}"]`);
+        if (!card) return;
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.focus({ preventScroll: true });
+        card.classList.remove("para-flash");
+        void card.offsetWidth;
+        card.classList.add("para-flash");
+        setTimeout(() => card.classList.remove("para-flash"), 1700);
+        if (winIdx) {
+          const row = card.querySelector(`[data-window-key="${pNum}|${winIdx}"]`);
+          if (row) {
+            const det = row.closest("details");
+            if (det) det.open = true;
+            row.scrollIntoView({ behavior: "smooth", block: "center" });
+            row.classList.add("window-jump");
+            setTimeout(() => row.classList.remove("window-jump"), 2200);
+          }
+        }
       }
 
       // ================== 7. 参考查重渲染 ==================
@@ -1624,6 +2599,364 @@ Notably, building transparent and locally controlled writing tools is paramount 
       }
 
       // ================== 8. 定向改写引擎（三档力度 + 风格滑动条） ==================
+      // ================== 8.1 三轨引擎配置、连接检测与大模型深度复检 ==================
+      function fieldsToConfig() {
+        return {
+          base: els.apiBase.value.trim().replace(/\/+$/, ""),
+          key: els.apiKey.value.trim(),
+          model: els.apiModel.value.trim()
+        };
+      }
+
+      function syncEngineDraftFromFields() {
+        state.engineConfigs[state.engine] = fieldsToConfig();
+      }
+
+      function fillFieldsFromEngine() {
+        const cfg = state.engineConfigs[state.engine] || { base: "", key: "", model: "" };
+        els.apiBase.value = cfg.base || "";
+        els.apiKey.value = cfg.key || "";
+        els.apiModel.value = cfg.model || "";
+      }
+
+      function getModelConfig() {
+        const raw = fieldsToConfig();
+        if (state.engine === "ollama") {
+          return { base: raw.base || OLLAMA_BASE, key: raw.key || "ollama", model: raw.model || "qwen2.5:7b" };
+        }
+        return raw;
+      }
+
+      function setConnectionStatus(kind, text) {
+        els.connectionStatus.className = `connection-status ${kind || ""}`.trim();
+        els.connectionStatus.textContent = text;
+      }
+
+      function clearDeepAudit() {
+        state.deepAudit = null;
+        state.deepAuditSignature = "";
+        state.deepAuditError = "";
+      }
+
+      function updateEngineUI() {
+        const eng = state.engine;
+        const remote = eng !== "local";
+        document.querySelectorAll("[data-engine]").forEach(btn => {
+          const on = btn.dataset.engine === eng;
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-checked", on ? "true" : "false");
+        });
+        els.remoteConfig.hidden = !remote;
+        els.engineLocalNote.hidden = remote;
+        const model = els.apiModel.value.trim();
+        els.apiModeBadge.textContent = remote && model ? `${ENGINE_LABELS[eng]} · ${model}` : ENGINE_LABELS[eng];
+        els.ollamaQuickRow.hidden = eng !== "ollama";
+        els.btnOllamaPreset.hidden = eng !== "ollama";
+        document.querySelectorAll("[data-ollama-model]").forEach(btn => btn.classList.toggle("active", btn.dataset.ollamaModel === model));
+        if (eng === "ollama") {
+          els.apiBase.placeholder = OLLAMA_BASE;
+          els.apiKey.placeholder = "填 ollama 即可（占位符，无需真实密钥）";
+          els.apiModel.placeholder = "qwen2.5:7b";
+          els.engineHint.textContent = "电脑免费深度版：先在本机运行 Ollama。qwen2.5:7b（推荐，改写稳）适合深度改写；qwen2.5:1.5b 轻量，仅建议用于检测。接口地址是本机，密钥只是占位。";
+        } else if (eng === "cloud") {
+          els.apiBase.placeholder = "https://你的服务地址/v1";
+          els.apiKey.placeholder = "粘贴你自己的接口密钥";
+          els.apiModel.placeholder = "例如：模型服务商提供的模型名称";
+          els.engineHint.textContent = "自带密钥版：只接受 OpenAI 兼容的对话接口。接口须允许浏览器直连；密钥仅存本机浏览器，不会写入导出的报告。";
+        }
+        els.forceBox.classList.toggle("active", els.forceDeep.checked);
+        els.localSimNote.classList.toggle("show", eng === "local");
+      }
+
+      function selectEngine(engine) {
+        if (!ENGINE_LABELS[engine] || engine === state.engine) return updateEngineUI();
+        syncEngineDraftFromFields();
+        state.engine = engine;
+        if (engine === "ollama") {
+          const draft = state.engineConfigs.ollama;
+          if (!draft.base) draft.base = OLLAMA_BASE;
+          if (!draft.key) draft.key = "ollama";
+          if (!draft.model) draft.model = "qwen2.5:7b";
+        }
+        fillFieldsFromEngine();
+        clearDeepAudit();
+        setConnectionStatus("", engine === "local" ? "纯本地规则无需连接测试" : "配置有修改，点击「测试连接」确认服务可用");
+        updateEngineUI();
+        renderFeedbackCards();
+        showToast(engine === "local" ? "已切换到纯本地规则" : `已选择「${ENGINE_LABELS[engine]}」，配置记得保存`);
+      }
+
+      function applyOllamaPreset() {
+        if (state.engine !== "ollama") selectEngine("ollama");
+        els.apiBase.value = OLLAMA_BASE;
+        els.apiKey.value = "ollama";
+        els.apiModel.value = "qwen2.5:7b";
+        state.engineConfigs.ollama = fieldsToConfig();
+        clearDeepAudit();
+        setConnectionStatus("", "已填入本地千问预设。请先确认 Ollama 已启动，再点「测试连接」。");
+        updateEngineUI();
+        showToast("已填入 qwen2.5:7b 本地千问预设");
+      }
+
+      function saveEngineSettings() {
+        try {
+          syncEngineDraftFromFields();
+          localStorage.setItem(ENGINE_STORAGE_KEY, JSON.stringify({ engine: state.engine, configs: state.engineConfigs }));
+          showToast("引擎与接口配置已保存到本机");
+        } catch {
+          showToast("保存失败：浏览器可能禁用了本机存储");
+        }
+      }
+
+      function loadEngineSettings() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(ENGINE_STORAGE_KEY) || "null");
+          if (saved && saved.configs) {
+            if (ENGINE_LABELS[saved.engine]) state.engine = saved.engine;
+            ["ollama", "cloud"].forEach(k => {
+              const d = saved.configs[k];
+              if (!d || typeof d !== "object") return;
+              state.engineConfigs[k] = {
+                base: typeof d.base === "string" ? d.base : state.engineConfigs[k].base,
+                key: typeof d.key === "string" ? d.key : state.engineConfigs[k].key,
+                model: typeof d.model === "string" ? d.model : state.engineConfigs[k].model
+              };
+            });
+          } else {
+            // 兼容前一版的扁平接口配置，并将它归入云端自带密钥轨。
+            const legacy = JSON.parse(localStorage.getItem(API_STORAGE_KEY) || "null") || saved;
+            if (legacy && typeof legacy === "object") {
+              state.engineConfigs.cloud = {
+                base: String(legacy.base || ""),
+                key: String(legacy.key || ""),
+                model: String(legacy.model || "")
+              };
+              // 旧版已配好接口的用户升级后直接延续云端轨，不突然退回纯本地规则。
+              if (String(legacy.base || "").trim()) state.engine = "cloud";
+            }
+          }
+        } catch {}
+        if (state.engine === "ollama") {
+          const d = state.engineConfigs.ollama;
+          if (!d.base) d.base = OLLAMA_BASE;
+          if (!d.key) d.key = "ollama";
+          if (!d.model) d.model = "qwen2.5:7b";
+        }
+      }
+
+      function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        return fetch(url, Object.assign({}, options || {}, { signal: controller.signal }))
+          .finally(() => clearTimeout(timer));
+      }
+
+      function showOllamaGuide(detail) {
+        els.helpTitle.textContent = "本地千问连接失败？按这三步直连";
+        els.helpBody.innerHTML = `
+          <p style="margin:0 0 6px;">没有连上本机 Ollama，或浏览器跨域（CORS）拦截了请求。${detail ? `本次提示：${escapeHtml(detail)}` : ""}</p>
+          <ol>
+            <li><strong>先放行跨域，并重启 Ollama。</strong>请先彻底退出 Ollama（含任务栏托盘里的图标），再打开一个终端窗口，按系统执行：</li>
+          </ol>
+          <div class="code-block">Windows PowerShell（在同一个窗口输入两行）：
+$env:OLLAMA_ORIGINS="*"
+ollama serve
+
+macOS / Linux：
+OLLAMA_ORIGINS="*" ollama serve</div>
+          <ol start="2">
+            <li><strong>保持这个终端窗口开启。</strong>看到 Ollama 启动后，回到本页点「测试连接」。如果你习惯用桌面应用，也可以把 <strong>OLLAMA_ORIGINS="*"</strong> 写入系统环境变量，再彻底退出托盘里的 Ollama 并重新打开。</li>
+            <li><strong>确认模型已拉取。</strong>在终端执行 <strong>ollama list</strong>，应有 qwen2.5:7b；没有就先执行 <strong>ollama pull qwen2.5:7b</strong>。回到这里点「测试连接」。</li>
+          </ol>
+          <p class="modal-note">接口地址保持 http://localhost:11434/v1，密钥填 ollama（占位，无需真实密钥）。本页只连接你本机的 Ollama，不会把 Key 发到别处。</p>`;
+        els.helpMeta.textContent = "Windows：退出 Ollama 后，在同一个 PowerShell 窗口运行 $env:OLLAMA_ORIGINS=\"*\" 和 ollama serve；或把 OLLAMA_ORIGINS=\"*\" 设为系统变量，再从托盘彻底重启 Ollama。若仍失败，请确认地址与端口一致。";
+        els.helpModal.classList.add("show");
+      }
+
+      async function testConnection() {
+        if (state.isTestingConnection) return;
+        const cfg = getModelConfig();
+        if (!cfg.base) return setConnectionStatus("fail", "请先填写接口地址。");
+        if (state.engine === "cloud" && !cfg.key) return setConnectionStatus("fail", "云端模式需要填写你自己的接口密钥。");
+        if (!cfg.model) return setConnectionStatus("fail", "请填写模型名称。");
+        state.isTestingConnection = true;
+        els.btnTestConnection.disabled = true;
+        setConnectionStatus("warn", "正在测试连接，请稍候…");
+        try {
+          const resp = await fetchWithTimeout(`${cfg.base}/models`, {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${cfg.key}` }
+          }, 12000);
+          if (!resp.ok) throw Object.assign(new Error(`服务返回状态码 ${resp.status}`), { httpStatus: resp.status });
+          let data = null;
+          try { data = await resp.json(); } catch {}
+          const ids = (data && Array.isArray(data.data) ? data.data : []).map(x => String(x && x.id || "")).filter(Boolean);
+          if (!ids.length) {
+            setConnectionStatus("warn", "服务已连通，但模型列表为空。请确认已拉取模型，或直接改写试一次。");
+          } else if (!ids.includes(cfg.model) && !ids.includes(`${cfg.model}:latest`)) {
+            setConnectionStatus("warn", `服务已连通，但列表中没有「${cfg.model}」。可用：${ids.slice(0, 4).join("、")}${ids.length > 4 ? " 等" : ""}`);
+          } else {
+            setConnectionStatus("ok", `连接成功：${cfg.model} 已就绪，可做深度复检和句法重构。`);
+          }
+        } catch (err) {
+          const msg = err && err.name === "AbortError" ? "请求超时（12 秒）" : (err && err.message ? err.message : "网络请求失败");
+          const friendly = !err.httpStatus ? `浏览器未能直连接口（可能是 CORS 跨域拦截或 Ollama 未启动）` : msg;
+          setConnectionStatus("fail", `连接失败：${friendly}`);
+          if (state.engine === "ollama") showOllamaGuide(!err.httpStatus ? "Failed to fetch / CORS" : msg);
+          else showToast("连接失败，请检查接口地址、密钥与跨域设置");
+        } finally {
+          state.isTestingConnection = false;
+          els.btnTestConnection.disabled = false;
+        }
+      }
+
+      // 底层只负责一次 OpenAI 兼容对话请求；改写与深度复检共用它。
+      async function callModel(messages, temperature, maxTokens, timeoutMs) {
+        if (state.engine === "local") throw new Error("当前为纯本地规则，未连接大模型");
+        const cfg = getModelConfig();
+        if (!cfg.base) throw Object.assign(new Error("请先填写接口地址"), { isConnection: true });
+        if (state.engine === "cloud" && !cfg.key) throw Object.assign(new Error("请先填写云端接口密钥"), { isConnection: true });
+        if (!cfg.model) throw Object.assign(new Error("请先填写模型名称"), { isConnection: true });
+        let resp;
+        try {
+          resp = await fetchWithTimeout(`${cfg.base}/chat/completions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${cfg.key}` },
+            body: JSON.stringify({
+              model: cfg.model,
+              temperature: temperature,
+              max_tokens: maxTokens || 2048,
+              messages: messages
+            })
+          }, timeoutMs || 90000);
+        } catch (err) {
+          const reason = err && err.name === "AbortError" ? "请求超时" : "网络请求失败（可能是 CORS 跨域拦截或服务未启动）";
+          throw Object.assign(new Error(reason), { isConnection: true });
+        }
+        if (!resp.ok) {
+          let errorText = "";
+          try {
+            const bodyText = await resp.text();
+            try {
+              const obj = JSON.parse(bodyText);
+              errorText = (obj.error && (obj.error.message || obj.error)) || obj.message || "";
+            } catch { errorText = bodyText; }
+          } catch {}
+          throw Object.assign(new Error(`接口请求失败（状态码 ${resp.status}）${errorText ? "：" + String(errorText).slice(0, 100) : ""}`), { httpStatus: resp.status });
+        }
+        let data;
+        try { data = await resp.json(); } catch { throw new Error("接口返回的不是有效 JSON"); }
+        const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (!content || !String(content).trim()) throw new Error("接口返回内容为空");
+        return String(content).replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+      }
+
+      function extractJsonObject(raw) {
+        let s = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/i, "");
+        try {
+          const parsed = JSON.parse(s);
+          if (parsed && typeof parsed === "object") return parsed;
+        } catch {}
+        const first = s.indexOf("{"), last = s.lastIndexOf("}");
+        if (first >= 0 && last > first) {
+          try {
+            const parsed = JSON.parse(s.slice(first, last + 1));
+            if (parsed && typeof parsed === "object") return parsed;
+          } catch {}
+        }
+        throw new Error("大模型没有按约定返回 JSON，请重试或换用 qwen2.5:7b");
+      }
+
+      function auditSignature(text) {
+        let h = 2166136261;
+        for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return `${state.engine}|${getModelConfig().model}|${text.length}|${(h >>> 0).toString(36)}`;
+      }
+
+      function normalizeDeepAudit(parsed, paraCount) {
+        const list = Array.isArray(parsed) ? parsed : (parsed && (parsed.paragraphs || parsed.results || parsed.paragraphResults));
+        if (!Array.isArray(list) || !list.length) throw new Error("大模型返回的 JSON 缺少逐段评估结果（paragraphs）");
+        const score = v => { const n = Number(v); return Number.isFinite(n) ? clampRisk(n) : 0; };
+        const seen = new Set();
+        const results = [];
+        list.forEach((p, idx) => {
+          if (!p || typeof p !== "object") return;
+          let n = Number(p.paragraph !== undefined ? p.paragraph : (p.index !== undefined ? p.index : (p.pNum !== undefined ? p.pNum : idx + 1)));
+          if (!Number.isInteger(n) || n < 1 || n > paraCount || seen.has(n)) return;
+          seen.add(n);
+          const smoothness = score(p.smoothness);
+          const templateArgument = score(p.templateArgument);
+          const mechanicalTransition = score(p.mechanicalTransition);
+          const overall = p.overall !== undefined ? score(p.overall) : Math.max(smoothness, templateArgument, mechanicalTransition);
+          const ev = Array.isArray(p.evidence) ? p.evidence : (p.evidence ? [p.evidence] : []);
+          results.push({
+            paragraph: n, smoothness: smoothness, templateArgument: templateArgument, mechanicalTransition: mechanicalTransition,
+            overall: overall,
+            reason: String(p.reason || "模型未给出具体理由").slice(0, 260),
+            evidence: ev.slice(0, 3).map(x => String(x).slice(0, 120))
+          });
+        });
+        if (!results.length) throw new Error("大模型返回的段落编号全部无效，无法与原文对齐");
+        results.sort((a, b) => a.paragraph - b.paragraph);
+        return {
+          aiIndex: Math.max.apply(null, results.map(p => p.overall)),
+          paragraphs: results, covered: results.length, total: paraCount,
+          summary: String(parsed && !Array.isArray(parsed) ? (parsed.summary || "") : "").slice(0, 520),
+          model: getModelConfig().model, engineLabel: ENGINE_LABELS[state.engine]
+        };
+      }
+
+      async function runDeepAudit() {
+        if (state.engine === "local") return showToast("请先连接本地千问或填云端接口密钥，再使用大模型深度复检");
+        if (state.isAuditing) return;
+        const text = els.sourceInput.value.trim();
+        if (!text) return showToast("请先输入正文");
+        const local = analyzeText(text);
+        const paragraphs = local.normalized.paragraphs;
+        const sig = auditSignature(text);
+        state.isAuditing = true;
+        state.deepAuditError = "";
+        renderProbeView();
+        const sysPrompt = [
+          "你是严谨的写作风格审计员。只评估文风的可预测度与模板化痕迹，不判断作者身份，也不声称能证明文本由谁写成。",
+          "请对用户给出的每一个自然段独立评估，不得遗漏，不得只挑高风险段。分值范围 0-100，越高表示风险越高：smoothness=用词可预测度（措辞是否像概率平均后的平滑表达）；templateArgument=模板化论证痕迹（总-分-总、观点+解释+举例、机械排比）；mechanicalTransition=过渡词机械感；overall=该段综合机器风格可疑度。",
+          "只依据段落真实证据。evidence 必须是该段原文中的短句（最多 3 条），不得编造；reason 用简体中文简述依据，不超过 60 字。",
+          "必须只输出一个严格 JSON 对象，不要 Markdown、不要代码围栏、不要额外解释。结构：{\"summary\":\"全篇一句话研判\",\"paragraphs\":[{\"paragraph\":1,\"smoothness\":0,\"templateArgument\":0,\"mechanicalTransition\":0,\"overall\":0,\"reason\":\"依据\",\"evidence\":[\"原文短句\"]}]}。paragraphs 必须覆盖全部段落，编号从 1 开始。"
+        ].join("\n");
+        const userPrompt = `请逐段审计下列 ${paragraphs.length} 个自然段（已编号）：\n${JSON.stringify(paragraphs.map((p, i) => ({ paragraph: i + 1, text: p })), null, 2)}`;
+        try {
+          const raw = await callModel([{ role: "system", content: sysPrompt }, { role: "user", content: userPrompt }], 0, 4096, 120000);
+          const parsed = extractJsonObject(raw);
+          const result = normalizeDeepAudit(parsed, paragraphs.length);
+          result.checkedAt = new Date().toLocaleString("zh-CN");
+          state.deepAudit = result;
+          state.deepAuditSignature = sig;
+          showToast(`大模型已逐段复检 ${result.covered}/${paragraphs.length} 段，并与本地滑窗结果融合`);
+        } catch (err) {
+          state.deepAuditError = err && err.message ? err.message : "深度复检失败";
+          showToast(state.deepAuditError);
+          if (err && err.isConnection && state.engine === "ollama") showOllamaGuide(err.message);
+        } finally {
+          state.isAuditing = false;
+          if (document.getElementById("view-probe").classList.contains("active")) renderProbeView();
+        }
+      }
+
+      function getCurrentDeepAudit() {
+        if (state.engine === "local" || !state.deepAudit) return null;
+        const text = els.sourceInput.value.trim();
+        return state.deepAuditSignature === auditSignature(text) ? state.deepAudit : null;
+      }
+
+      function fuseDeepRisk(res, deep) {
+        if (!deep) return { aiIndex: res.aiIndex, aiLevel: res.aiLevel, overall: res.overall, used: false };
+        const rank = { green: 0, yellow: 1, red: 2 };
+        const aiIndex = Math.max(res.aiIndex, deep.aiIndex);
+        const aiLevel = aiIndex > 55 ? "red" : (aiIndex >= 25 ? "yellow" : "green");
+        const overallRank = Math.max(rank[aiLevel], res.plag.enabled ? rank[res.plag.level] : 0);
+        return { aiIndex: aiIndex, aiLevel: aiLevel, overall: overallRank === 2 ? "red" : (overallRank === 1 ? "yellow" : "green"), used: true };
+      }
+
       function localSimRewrite(para, lang, tier, styleVal, diag) {
         const style = getStyleProfile(styleVal).key;
         let out = para;
@@ -1725,40 +3058,39 @@ Notably, building transparent and locally controlled writing tools is paramount 
         return out.replace(/^[，,、；\s]+/, "").replace(/，{2,}/g, "，").trim() || para;
       }
 
-      async function callApiRewrite(para, locks, lang, tier, styleVal, diag) {
-        const base = els.apiBase.value.trim().replace(/\/+$/, "");
-        const key = els.apiKey.value.trim();
-        const model = els.apiModel.value.trim() || "gemini-2.5-flash";
-        if (!base || !key) {
-          throw new Error("请先展开“自带接口密钥”填写接口地址与密钥，或开启本地模拟改写");
-        }
+      async function callApiRewrite(para, locks, lang, tier, styleVal, diag, options) {
         const tCfg = TIER_CONFIG[tier];
         const sProf = getStyleProfile(styleVal);
+        const forced = Boolean(options && options.forced);
+        const limitPct = Math.round((forced ? 0.65 : tCfg.limit) * 100);
         const causesText = diag && diag.causes.length ? diag.causes.join("；") : "常规去模板腔与句长起伏优化";
-        const colText = diag && diag.pCollisions.length ? diag.pCollisions.join(" | ") : "无";
+        const colText = diag && diag.pCollisions && diag.pCollisions.length ? diag.pCollisions.join(" | ") : "无";
+        const lockText = locks.length ? locks.join("、") : "无";
+        const intensity = forced ? "强制深度重构（本地探针未报病灶，也要执行结构性大改）" : tCfg.name;
 
-        const sysPrompt = lang === "en"
-          ? `You are a targeted editor. Rewrite the paragraph with intensity: ${tCfg.name} (keep word count within ${tCfg.limitText}). Style slider: ${styleVal}/100 (${sProf.label}). Diagnosed issues to fix: ${causesText}. Reference collision snippets to paraphrase completely: ${colText}. Strictly preserve locked terms verbatim: ${locks.length ? locks.join(", ") : "None"}. Output ONLY the rewritten paragraph.`
-          : `你是定向改稿助手。请按【${tCfg.name}】力度改写以下段落（字数波动严格控制在 ${tCfg.limitText} 以内）。风格滑动条：${styleVal}/100（${sProf.label}：${sProf.desc}）。本段需重点修复的病因：${causesText}。需彻底拆解重写的文献撞句片段：${colText}。必须一字不差保留防改坏词库：${locks.length ? locks.join("、") : "无"}。只输出改写后的段落正文，不要附加解释。`;
+        let sysPrompt;
+        if (lang === "en") {
+          const depthRule = forced || tier !== "light"
+            ? "Do not preserve the original essay template. Break total-part-total symmetry and the opinion-plus-explanation-plus-example formula. Replace abstract verb-object phrases with concrete actors and actions. Mix abrupt short assertions with longer complex sentences, and reorder causal or conditional clauses where it sounds natural. "
+            : "Remove surface clichés and vary repeated sentence openings without changing the author's argument. ";
+          sysPrompt = `You are a demanding structural editor. Rewrite the user's paragraph with intensity: ${intensity}. Keep the new length within ±${limitPct}% of the original. Style: ${styleVal}/100 (${sProf.label}). Diagnosed local issues: ${causesText}. Colliding reference snippets that must be completely rephrased: ${colText}. ${depthRule}Preserve the author's core facts and stance; do not add new evidence. EVERY protected term, formula, number, quoted title and citation marker in this list must appear verbatim and unchanged: ${lockText}. Output ONLY the rewritten paragraph, with no preface, no notes, no Markdown fences.`;
+        } else {
+          const depthRule = forced || tier !== "light"
+            ? "不能只换同义词：要打破“总—分—总”和“观点+解释+举例”的工整三段论；把“提升效率、构建体系、推动发展”这类抽象动宾短语拆成具体主语和具体动作；有意识地制造长短句错落，穿插短句断言与复合长句，并在不歪曲原意时调整因果、条件、让步的语序。"
+            : "以保留原意为先，清理表层套话并打散重复起手式，不强行改变论证结构。";
+          sysPrompt = `你是敢于动句法骨架的深度改稿编辑。改写强度：${intensity}。改写后长度须控制在原文的 ±${limitPct}% 内。润色风格：${styleVal}/100（${sProf.label}：${sProf.desc}）。本地探针发现的问题：${causesText}。需彻底换掉说法的文献撞句片段：${colText}。${depthRule}必须保留原文核心事实、观点和语气分寸，不得编造数据或新论据。以下【保护锁】里的专业术语、公式、数字、引用标记与书名必须一字不差照抄，不得翻译、替换或删掉：${lockText}。只输出改写后的段落正文，不要任何前言、说明、分点标题或 Markdown 代码围栏。`;
+        }
 
-        const resp = await fetch(`${base}/chat/completions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${key}` },
-          body: JSON.stringify({
-            model,
-            temperature: tier === "deep" ? 0.85 : (tier === "medium" ? 0.7 : 0.45),
-            messages: [{ role: "system", content: sysPrompt }, { role: "user", content: para }]
-          })
-        });
-        if (!resp.ok) throw new Error(`接口请求失败（状态码 ${resp.status}）`);
-        const data = await resp.json();
-        // 用传统属性判断代替可选链，兼容较旧的手机内置浏览器。
-        const rawContent = data && data.choices && data.choices[0] && data.choices[0].message
-          ? data.choices[0].message.content
-          : "";
-        const content = typeof rawContent === "string" ? rawContent.trim() : "";
-        if (!content) throw new Error("接口返回内容为空");
-        return content;
+        const content = await callModel([
+          { role: "system", content: sysPrompt },
+          { role: "user", content: para }
+        ], forced ? 0.95 : (tier === "deep" ? 0.85 : (tier === "medium" ? 0.65 : 0.4)), 3000, 90000);
+
+        return content
+          .replace(/^```(?:text|markdown|md)?\s*/i, "")
+          .replace(/\s*```$/, "")
+          .replace(/^(?:改写后的?(?:段落|正文|版本)?|润色后的?(?:段落|正文)?|Rewritten(?: paragraph)?)[：:]\s*/i, "")
+          .trim();
       }
 
       async function runRewrite(onlyIdx = null) {
@@ -1769,33 +3101,53 @@ Notably, building transparent and locally controlled writing tools is paramount 
 
         const analysis = analyzeText(text);
         const lang = analysis.lang;
-        const paras = splitParagraphs(text);
+        const paras = analysis.normalized.paragraphs;
         const tCfg = TIER_CONFIG[state.tier];
         const sProf = getStyleProfile(state.styleVal);
-        const useSim = els.useLocalSim.checked;
+        const isForced = els.forceDeep.checked;
+        const useModel = state.engine !== "local";
+        const engineLabel = useModel ? ENGINE_LABELS[state.engine] : "纯本地规则";
+        const effectiveLimit = isForced ? 0.65 : tCfg.limit;
+        const effectiveLimitText = `±${Math.round(effectiveLimit * 100)}%`;
+        if (isForced && !useModel) {
+          return showToast("强制深度重构需要先连接本地千问或填写云端接口密钥");
+        }
+        if (onlyIdx !== null && (!Number.isInteger(onlyIdx) || !analysis.paraDiagnoses[onlyIdx] || analysis.paraDiagnoses[onlyIdx].excluded)) {
+          return showToast("这一段是标题或极短碎行，不参与正文改写");
+        }
 
         state.isRunning = true;
-        state.beforeText = text;
-        state.paraRecords = [];
+        updateRoundUI();
         const changedParas = [];
         const rollbacks = [];
 
-        showToast(onlyIdx === null ? `正在按「${tCfg.name}」定向润色...` : `正在定向润色第 ${onlyIdx + 1} 段...`);
+        showToast(onlyIdx === null
+          ? (isForced ? "正在强制重构全文句法骨架，请稍候…" : `正在按「${tCfg.name}」定向润色…`)
+          : (isForced ? `正在强制重构第 ${onlyIdx + 1} 段…` : `正在定向润色第 ${onlyIdx + 1} 段…`));
 
         try {
           const outParas = [];
+          const paraRecords = [];
           for (let i = 0; i < paras.length; i++) {
             const p = paras[i];
             const diag = analysis.paraDiagnoses[i];
-            if (onlyIdx !== null && i !== onlyIdx) {
+            if ((onlyIdx !== null && i !== onlyIdx) || diag.excluded) {
               outParas.push(p);
-              state.paraRecords.push({ before: p, after: p, rolledBack: false, reason: "" });
+              paraRecords.push({ before: p, after: p, rolledBack: false, reason: "", skipped: true });
               continue;
             }
             const chunkLocks = state.locks.filter(l => p.includes(l));
-            const candidate = useSim
-              ? localSimRewrite(p, lang, state.tier, state.styleVal, diag)
-              : await callApiRewrite(p, chunkLocks, lang, state.tier, state.styleVal, diag);
+            let candidate = useModel
+              ? await callApiRewrite(p, chunkLocks, lang, state.tier, state.styleVal, diag, { forced: isForced })
+              : localSimRewrite(p, lang, state.tier, state.styleVal, diag);
+            candidate = String(candidate || "").trim();
+            if (!candidate) {
+              const reason = "模型返回空内容，已回退";
+              outParas.push(p);
+              rollbacks.push({ pNum: i + 1, reason, type: "empty" });
+              paraRecords.push({ before: p, after: p, rolledBack: true, reason, type: "empty" });
+              continue;
+            }
 
             const lostLocks = chunkLocks.filter(l => !candidate.includes(l));
             const oldLen = Math.max(1, lang === "en" ? countEnWords(p) : p.replace(/\s+/g, "").length);
@@ -1805,31 +3157,39 @@ Notably, building transparent and locally controlled writing tools is paramount 
             if (lostLocks.length > 0) {
               const reason = `丢失锁定词【${lostLocks.join("、")}】`;
               outParas.push(p);
-              rollbacks.push({ pNum: i + 1, reason });
-              state.paraRecords.push({ before: p, after: p, rolledBack: true, reason });
-            } else if (drift > tCfg.limit) {
-              const reason = `字数波动达 ${Math.round(drift * 100)}%，超出「${tCfg.name}」上限 ${tCfg.limitText}`;
+              rollbacks.push({ pNum: i + 1, reason, type: "lock" });
+              paraRecords.push({ before: p, after: p, rolledBack: true, reason, type: "lock" });
+            } else if (drift > effectiveLimit) {
+              const reason = `字数波动达 ${Math.round(drift * 100)}%，超出${isForced ? "强制深度重构" : "「" + tCfg.name + "」"}上限 ${effectiveLimitText}`;
               outParas.push(p);
-              rollbacks.push({ pNum: i + 1, reason });
-              state.paraRecords.push({ before: p, after: p, rolledBack: true, reason });
+              rollbacks.push({ pNum: i + 1, reason, type: "length" });
+              paraRecords.push({ before: p, after: p, rolledBack: true, reason, type: "length" });
             } else {
               outParas.push(candidate);
               if (candidate !== p) changedParas.push(i + 1);
-              state.paraRecords.push({ before: p, after: candidate, rolledBack: false, reason: "" });
+              paraRecords.push({ before: p, after: candidate, rolledBack: false, reason: "", forced: isForced });
             }
           }
 
+          state.beforeText = text;
+          state.paraRecords = paraRecords;
           state.afterText = outParas.join("\n\n");
           state.rounds += 1;
-          state.lastFeedback = { tierName: tCfg.name, styleLabel: `${state.styleVal}·${sProf.label}`, changedParas, rollbacks };
+          state.lastFeedback = {
+            tierName: tCfg.name, styleLabel: `${state.styleVal}·${sProf.label}`, changedParas, rollbacks,
+            engineLabel, forced: isForced
+          };
           updateRoundUI();
           renderFeedbackCards();
           switchTab("diff");
-          showToast(rollbacks.length ? `有 ${rollbacks.length} 段触发防改崩回退，已明牌标出` : `已完成第 ${state.rounds} 轮定向润色`);
+          showToast(rollbacks.length ? `有 ${rollbacks.length} 段触发防改崩回退，已明牌标出` : (isForced ? `已完成第 ${state.rounds} 轮强制深度重构` : `已完成第 ${state.rounds} 轮定向润色`));
         } catch (err) {
-          showToast(err.message || "润色失败，请检查接口配置");
+          const msg = err && err.message ? err.message : "润色失败，请检查接口配置";
+          showToast(msg);
+          if (err && err.isConnection && state.engine === "ollama") showOllamaGuide(msg);
         } finally {
           state.isRunning = false;
+          updateRoundUI();
         }
       }
 
@@ -1919,9 +3279,26 @@ Notably, building transparent and locally controlled writing tools is paramount 
         const before = state.beforeText || current;
         const b = analyzeText(before);
         const a = analyzeText(current);
+        const deep = state.deepAudit && state.deepAuditSignature === auditSignature(current) ? state.deepAudit : null;
+        const hotspotLines = a.hotspots.slice(0, 12).map(h => {
+          const where = `第 ${h.pNum} 段${h.winTotal > 1 ? ` · 窗口 ${h.winIdx}/${h.winTotal}` : ""}`;
+          const why = h.causes.length ? h.causes.join("；") : "建议人工复核";
+          return `- ${where}（${h.level === "red" ? "红灯" : "黄灯"}，${h.score} 分）：${why}`;
+        });
+        const deepLines = [];
+        if (deep) {
+          deepLines.push(`- 引擎 / 模型：${deep.engineLabel} / ${deep.model}`);
+          deepLines.push(`- 模型最高风险：${deep.aiIndex}%；与本地滑窗取较高风险，不互相抵消`);
+          if (deep.summary) deepLines.push(`- 模型总评：${deep.summary.replace(/\s+/g, " ")}`);
+          deep.paragraphs.filter(p => p.overall >= 25).forEach(p => {
+            const evidence = p.evidence.length ? `；依据：${p.evidence.join(" / ")}` : "";
+            deepLines.push(`- 第 ${p.paragraph} 段（综合 ${p.overall}）：${p.reason}（用词平滑 ${p.smoothness} / 模板论证 ${p.templateArgument} / 机械过渡 ${p.mechanicalTransition}）${evidence}`);
+          });
+          if (deep.paragraphs.every(p => p.overall < 25)) deepLines.push("- 模型未报中高风险段落。");
+        }
         const md = `# 自检报告
 
-> 本报告由本地工具按内置统计规则生成，仅作改稿参考，不代表任何第三方商业检测机构或官方结论。若曾启用外部接口，相关正文已发送给你填写的服务商。
+> 本报告由本地工具透明生成，不上传正文，不代表任何第三方商业检测机构或官方结论。
 
 - 生成时间：${new Date().toLocaleString("zh-CN")}
 - 生效规则：${a.lang === "en" ? "英文规则" : "中文规则"}
@@ -1932,6 +3309,9 @@ Notably, building transparent and locally controlled writing tools is paramount 
 ## 卡分病因诊断
 ${a.causesSummary.length ? a.causesSummary.map(c => `- ${c}`).join("\n") : "- 各项指标均在自然区间"}
 
+## 逐段滑窗高危明细
+${hotspotLines.length ? hotspotLines.join("\n") : "- 未发现黄灯或红灯窗口。"}
+${deep ? `\n## 大模型深度复检（仅供参考，不代表作者身份结论）\n${deepLines.join("\n")}\n` : ""}
 ## 改后正文
 ${current}
 `;
@@ -1977,6 +3357,7 @@ ${current}
           btn.addEventListener("click", () => {
             els.sourceInput.value = SAMPLES[btn.dataset.sample];
             state.rounds = 0; state.beforeText = ""; state.afterText = ""; state.lastFeedback = null;
+            clearDeepAudit();
             updateTextStats(); updateRoundUI(); renderFeedbackCards();
             if (document.getElementById("view-probe").classList.contains("active")) renderProbeView();
             showToast(`已载入「${btn.textContent}」`);
@@ -1985,11 +3366,13 @@ ${current}
 
         els.sourceInput.addEventListener("input", () => {
           if (state.rounds > 0) { state.rounds = 0; updateRoundUI(); }
+          if (state.deepAudit || state.deepAuditError) { clearDeepAudit(); if (document.getElementById("view-probe").classList.contains("active")) renderProbeView(); }
           updateTextStats();
         });
 
         document.getElementById("btnClearText").addEventListener("click", () => {
           els.sourceInput.value = ""; state.rounds = 0; state.lastFeedback = null;
+          clearDeepAudit();
           updateTextStats(); updateRoundUI(); renderFeedbackCards();
         });
 
@@ -2029,19 +3412,39 @@ ${current}
           renderLocks();
         });
 
-        // 接口配置
-        els.useLocalSim.addEventListener("change", () => {
-          els.apiModeBadge.textContent = els.useLocalSim.checked ? "本地模拟改写" : "外部接口模式";
+        // 接口与引擎设置：三轨单选、千问预设、连接测试
+        els.engineGrid.addEventListener("click", e => {
+          const btn = e.target.closest("[data-engine]");
+          if (btn) selectEngine(btn.dataset.engine);
         });
-        document.getElementById("btnSaveApi").addEventListener("click", () => {
-          try {
-            localStorage.setItem(API_STORAGE_KEY, JSON.stringify({
-              base: els.apiBase.value.trim(),
-              key: els.apiKey.value.trim(),
-              model: els.apiModel.value.trim()
-            }));
-            showToast("接口配置已保存到本机");
-          } catch { showToast("保存失败"); }
+        els.btnOllamaPreset.addEventListener("click", applyOllamaPreset);
+        els.btnTestConnection.addEventListener("click", testConnection);
+        els.btnSaveApi.addEventListener("click", saveEngineSettings);
+        [els.apiBase, els.apiKey, els.apiModel].forEach(input => {
+          input.addEventListener("input", () => {
+            syncEngineDraftFromFields();
+            clearDeepAudit();
+            setConnectionStatus("", "配置有修改，点击「测试连接」确认服务可用；改稿时会按当前输入直连。");
+            updateEngineUI();
+          });
+        });
+        els.ollamaQuickRow.addEventListener("click", e => {
+          const btn = e.target.closest("[data-ollama-model]");
+          if (!btn) return;
+          els.apiModel.value = btn.dataset.ollamaModel;
+          syncEngineDraftFromFields();
+          clearDeepAudit();
+          setConnectionStatus("", "模型已切换。若连接过，请重新点「测试连接」确认本机已拉取该模型。");
+          updateEngineUI();
+          showToast(btn.dataset.ollamaModel === "qwen2.5:1.5b" ? "已选轻量模型：建议只用于检测，改写请换 qwen2.5:7b" : "已选 qwen2.5:7b：改写更稳");
+        });
+        els.forceDeep.addEventListener("change", () => {
+          updateRoundUI();
+          if (els.forceDeep.checked && state.engine === "local") {
+            showToast("强制深度重构需要连接大模型；纯本地规则无法重塑句法");
+          } else if (els.forceDeep.checked) {
+            showToast("已开启强制深度重构：忽略探针绿灯，字数容忍放宽到 ±65%");
+          }
         });
 
         // 轮次与改写
@@ -2051,7 +3454,15 @@ ${current}
         els.btnRewriteFromProbe.addEventListener("click", () => runRewrite(null));
 
         els.verdictContainer.addEventListener("click", e => {
-          if (e.target.id === "btnTargetedFromVerdict") runRewrite(null);
+          if (e.target.closest("#btnDeepAudit")) return runDeepAudit();
+          const focusWin = e.target.closest("[data-focus-window]");
+          if (focusWin) {
+            const parts = focusWin.dataset.focusWindow.split("|");
+            return focusProbeTarget(Number(parts[0]), Number(parts[1]));
+          }
+          const focusPara = e.target.closest("[data-focus-para]");
+          if (focusPara) return focusProbeTarget(Number(focusPara.dataset.focusPara), 0);
+          if (e.target.closest("#btnTargetedFromVerdict")) runRewrite(null);
         });
 
         els.metricList.addEventListener("click", e => {
@@ -2113,6 +3524,7 @@ ${current}
           if (!state.afterText) return showToast("暂无改后正文");
           els.sourceInput.value = state.afterText;
           state.beforeText = ""; state.afterText = ""; state.rounds = 0; state.lastFeedback = null;
+          clearDeepAudit();
           updateTextStats(); updateRoundUI(); renderFeedbackCards();
           switchTab("probe");
           showToast("已将改后稿设为新原文并刷新自检看板");
@@ -2126,13 +3538,13 @@ ${current}
       function init() {
         els.sourceInput.value = SAMPLES.zh_co;
         try {
-          const savedApi = JSON.parse(localStorage.getItem(API_STORAGE_KEY) || "{}");
-          if (savedApi.base) els.apiBase.value = savedApi.base;
-          if (savedApi.key) els.apiKey.value = savedApi.key;
-          if (savedApi.model) els.apiModel.value = savedApi.model;
           const savedRefs = JSON.parse(localStorage.getItem(REF_STORAGE_KEY) || "[]");
           if (Array.isArray(savedRefs)) state.refs = savedRefs.slice(0, 3);
         } catch {}
+        loadEngineSettings();
+        fillFieldsFromEngine();
+        setConnectionStatus("", state.engine === "local" ? "纯本地规则无需连接测试" : "尚未测试连接，先点「测试连接」确认服务可用");
+        updateEngineUI();
         updateTextStats();
         renderLocks();
         updateRoundUI();
@@ -2142,5 +3554,37 @@ ${current}
       init();
     })();
   </script>
+  <!--
+  ===== v2.2 修改的核心函数 =====
+  1. 逐段滑窗与防稀释：normalizeParagraphs、boundedSentenceUnits、buildOverlapWindows、
+     findAbstractHits、scoreWindow、makeStructureSignature、areStructuresSimilar、
+     analyzeText、updateTextStats、renderProbeView、focusProbeTarget。
+  2. 三轨引擎与深度复检：updateEngineUI、selectEngine、applyOllamaPreset、loadEngineSettings、
+     saveEngineSettings、testConnection、showOllamaGuide、callModel、runDeepAudit、
+     normalizeDeepAudit、fuseDeepRisk、updateRoundUI、renderFeedbackCards。
+  3. 强制重构与防改崩：callApiRewrite、runRewrite；保留 localSimRewrite 作为纯本地模拟；
+     exportMarkdown 增加滑窗高危明细与深度复检结论。
+
+  ===== v2.2 测试步骤 =====
+  1. 直接双击本文件，保持默认「纯本地规则」。依次点五个测试示例：纯手写应偏绿且不误报；
+     「长篇漏检示例」应找出藏在柔和段落之间的红灯/高危段；点高危卡片或「点击定位」能跳到对应段。
+  2. 把长短正常的 AI 段落夹进多段平淡文字里，点「全面自检」。只要红灯自然段达到 20%，
+     或连续两段句长骨架/论证起手雷同，综合看板必须降级；卡片里应能展开看到每个滑窗的分数与病灶。
+  3. 打开「接口与引擎设置」，切换三张卡确认界面文案随之变化；选「本地千问引擎」后点
+     「一键填入本地千问（Ollama）」，核对地址 http://localhost:11434/v1、模型 qwen2.5:7b、密钥 ollama；
+     快捷按钮可切到 qwen2.5:1.5b。点「测试连接」：未启动或跨域失败时应弹中文指引卡，含
+     OLLAMA_ORIGINS="*"、彻底重启 Ollama 与拉取模型的命令。手机浏览器通常不能直连电脑的 localhost。
+  4. 电脑已装 Ollama 时，完全退出托盘程序，在同一个 PowerShell 窗口运行 $env:OLLAMA_ORIGINS="*" 和
+     ollama serve（或把 OLLAMA_ORIGINS="*" 写入系统环境变量后从托盘重新启动 Ollama），再点「测试连接」。
+     连接成功后，自检页出现「用大模型深度复检」；点它应逐段返回三项风险，并与本地分数取较高风险融合展示。
+     也可用 OpenAI 兼容云端地址与自有 Key 验证同一流程（纯本地模式不上传正文；云端密钥只存本机浏览器、不进导出报告）。
+  5. 接上大模型后勾选「强制深度重构（忽略绿灯）」，即使探针全绿也能点「强制重构全文」或单段按钮；
+     检查请求使用温度 0.95、保留原意与锁定词，输出与原段字数相差不超过 65% 应接受，超过 65% 自动回退并标明原因；
+     故意删掉一个【保护锁】词时，该段必须回退且出现红色警示。
+  6. 切回「纯本地规则」，点改写应出现无法重塑句法的明牌提醒；普通润色仍只清理套话/微调标点。
+     此时开启强制重构再点改写应被明确拦截，不得伪装成大模型改写。
+  7. 回归检查：中英文/自动语言切换、1~3 篇参考库撞句标红、术语公式引用锁、防改崩轮次、三档力度、
+     润色风格滑动条、逐句对比、复制正文、导出 Markdown 报告均正常；导出的报告不含接口密钥。
+  -->
 </body>
 </html>
