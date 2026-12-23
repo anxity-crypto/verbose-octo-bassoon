@@ -818,6 +818,13 @@
     .modal-body li { margin-bottom: 5px; }
     .modal-note { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
     .btn-row-gap { gap: 8px; flex-wrap: wrap; }
+    .guide-lead { margin: 0 0 8px; }
+    .guide-steps { margin: 6px 0 10px 20px; padding: 0; }
+    .guide-steps li { margin-bottom: 10px; }
+    .guide-steps li:last-child { margin-bottom: 0; }
+    .guide-link { color: #93c5fd; text-decoration: underline; text-underline-offset: 3px; }
+    .script-download-btn { margin: 4px 0 10px; }
+    .guide-note { margin: 0; }
   </style>
 </head>
 <body>
@@ -973,10 +980,11 @@
               </div>
               <div class="field">
                 <label class="field-label" for="apiModel">模型名称</label>
-                <input id="apiModel" type="text" autocomplete="off" placeholder="qwen2.5:7b" />
+                <input id="apiModel" type="text" autocomplete="off" placeholder="qwen2.5:3b" />
                 <div class="quick-model-row" id="ollamaQuickRow">
-                  <button class="btn btn-xs quick-model-btn active" type="button" data-ollama-model="qwen2.5:7b">qwen2.5:7b · 改写稳（推荐）</button>
-                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:1.5b">qwen2.5:1.5b · 轻量，仅检测</button>
+                  <button class="btn btn-xs quick-model-btn active" type="button" data-ollama-model="qwen2.5:3b">qwen2.5:3b · 轻薄本推荐</button>
+                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:7b">qwen2.5:7b · 改写更稳（高配）</button>
+                  <button class="btn btn-xs quick-model-btn" type="button" data-ollama-model="qwen2.5:1.5b">qwen2.5:1.5b · 极轻量，仅检测</button>
                 </div>
               </div>
               <div class="row-wrap btn-row-gap">
@@ -1263,6 +1271,24 @@ Notably, building transparent and locally controlled writing tools is paramount 
       const ENGINE_STORAGE_KEY = "zh_en_manuscript_engine_v22";
       const OLLAMA_BASE = "http://localhost:11434/v1";
       const ENGINE_LABELS = { local: "纯本地规则", ollama: "本地千问引擎", cloud: "云端自带密钥" };
+      const OLLAMA_LAUNCHER_FILENAME = "启动本地千问.bat";
+      // 下载内容由网页在前端直接生成；批处理用 CRLF 换行，避免旧版 cmd 解析异常。
+      const OLLAMA_LAUNCHER_CONTENT = [
+        "@echo off",
+        "chcp 65001 >nul",
+        "echo [1/3] 正在重置本地服务...",
+        "taskkill /F /IM ollama.exe >nul 2>&1",
+        "taskkill /F /IM \"ollama app.exe\" >nul 2>&1",
+        "set OLLAMA_ORIGINS=*",
+        "start /B ollama serve >nul 2>&1",
+        "timeout /t 3 /nobreak >nul",
+        "echo [2/3] 正在检查千问模型（首次运行需下载约 1.9GB，请耐心等待）...",
+        "ollama pull qwen2.5:3b",
+        "echo.",
+        "echo [3/3] 启动成功！请保持此窗口开启，直接回到网页点击「测试连接」即可。",
+        "pause",
+        ""
+      ].join("\r\n");
 
       // 抽象动宾 / 工整排比：专抓已经避开初级套话表的模板句法
       const ABSTRACT_RULES = {
@@ -1309,7 +1335,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
         engine: "local",
         engineConfigs: {
           local: { base: "", key: "", model: "" },
-          ollama: { base: "", key: "ollama", model: "qwen2.5:7b" },
+          ollama: { base: "", key: "ollama", model: "qwen2.5:3b" },
           cloud: { base: "", key: "", model: "" }
         },
         isTestingConnection: false,
@@ -2622,7 +2648,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
       function getModelConfig() {
         const raw = fieldsToConfig();
         if (state.engine === "ollama") {
-          return { base: raw.base || OLLAMA_BASE, key: raw.key || "ollama", model: raw.model || "qwen2.5:7b" };
+          return { base: raw.base || OLLAMA_BASE, key: raw.key || "ollama", model: raw.model || "qwen2.5:3b" };
         }
         return raw;
       }
@@ -2656,8 +2682,8 @@ Notably, building transparent and locally controlled writing tools is paramount 
         if (eng === "ollama") {
           els.apiBase.placeholder = OLLAMA_BASE;
           els.apiKey.placeholder = "填 ollama 即可（占位符，无需真实密钥）";
-          els.apiModel.placeholder = "qwen2.5:7b";
-          els.engineHint.textContent = "电脑免费深度版：先在本机运行 Ollama。qwen2.5:7b（推荐，改写稳）适合深度改写；qwen2.5:1.5b 轻量，仅建议用于检测。接口地址是本机，密钥只是占位。";
+          els.apiModel.placeholder = "qwen2.5:3b";
+          els.engineHint.textContent = "电脑免费深度版：默认 qwen2.5:3b，对轻薄本更友好（首次运行约 1.9GB）；配置更高可选 qwen2.5:7b（改写更稳）；qwen2.5:1.5b 极轻量，仅建议检测。接口地址是本机，密钥只是占位。";
         } else if (eng === "cloud") {
           els.apiBase.placeholder = "https://你的服务地址/v1";
           els.apiKey.placeholder = "粘贴你自己的接口密钥";
@@ -2676,7 +2702,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
           const draft = state.engineConfigs.ollama;
           if (!draft.base) draft.base = OLLAMA_BASE;
           if (!draft.key) draft.key = "ollama";
-          if (!draft.model) draft.model = "qwen2.5:7b";
+          if (!draft.model) draft.model = "qwen2.5:3b";
         }
         fillFieldsFromEngine();
         clearDeepAudit();
@@ -2690,12 +2716,12 @@ Notably, building transparent and locally controlled writing tools is paramount 
         if (state.engine !== "ollama") selectEngine("ollama");
         els.apiBase.value = OLLAMA_BASE;
         els.apiKey.value = "ollama";
-        els.apiModel.value = "qwen2.5:7b";
+        els.apiModel.value = "qwen2.5:3b";
         state.engineConfigs.ollama = fieldsToConfig();
         clearDeepAudit();
         setConnectionStatus("", "已填入本地千问预设。请先确认 Ollama 已启动，再点「测试连接」。");
         updateEngineUI();
-        showToast("已填入 qwen2.5:7b 本地千问预设");
+        showToast("已填入默认模型 qwen2.5:3b 本地千问预设");
       }
 
       function saveEngineSettings() {
@@ -2740,7 +2766,7 @@ Notably, building transparent and locally controlled writing tools is paramount 
           const d = state.engineConfigs.ollama;
           if (!d.base) d.base = OLLAMA_BASE;
           if (!d.key) d.key = "ollama";
-          if (!d.model) d.model = "qwen2.5:7b";
+          if (!d.model) d.model = "qwen2.5:3b";
         }
       }
 
@@ -2751,25 +2777,30 @@ Notably, building transparent and locally controlled writing tools is paramount 
           .finally(() => clearTimeout(timer));
       }
 
-      function showOllamaGuide(detail) {
-        els.helpTitle.textContent = "本地千问连接失败？按这三步直连";
-        els.helpBody.innerHTML = `
-          <p style="margin:0 0 6px;">没有连上本机 Ollama，或浏览器跨域（CORS）拦截了请求。${detail ? `本次提示：${escapeHtml(detail)}` : ""}</p>
-          <ol>
-            <li><strong>先放行跨域，并重启 Ollama。</strong>请先彻底退出 Ollama（含任务栏托盘里的图标），再打开一个终端窗口，按系统执行：</li>
-          </ol>
-          <div class="code-block">Windows PowerShell（在同一个窗口输入两行）：
-$env:OLLAMA_ORIGINS="*"
-ollama serve
+      function downloadOllamaLauncher() {
+        const blob = new Blob([OLLAMA_LAUNCHER_CONTENT], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = OLLAMA_LAUNCHER_FILENAME;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast("已下载「启动本地千问.bat」：双击运行，并保持黑框开启");
+      }
 
-macOS / Linux：
-OLLAMA_ORIGINS="*" ollama serve</div>
-          <ol start="2">
-            <li><strong>保持这个终端窗口开启。</strong>看到 Ollama 启动后，回到本页点「测试连接」。如果你习惯用桌面应用，也可以把 <strong>OLLAMA_ORIGINS="*"</strong> 写入系统环境变量，再彻底退出托盘里的 Ollama 并重新打开。</li>
-            <li><strong>确认模型已拉取。</strong>在终端执行 <strong>ollama list</strong>，应有 qwen2.5:7b；没有就先执行 <strong>ollama pull qwen2.5:7b</strong>。回到这里点「测试连接」。</li>
+      function showOllamaGuide() {
+        els.helpTitle.textContent = "本地千问连接失败？两步就好";
+        els.helpBody.innerHTML = `
+          <p class="guide-lead">没有连上本机 Ollama。按下面两步配好，<strong>已经装过 Ollama 可直接看第二步</strong>。</p>
+          <ol class="guide-steps">
+            <li><strong>下载安装 Ollama。</strong><br><a class="guide-link" href="https://ollama.com/download" target="_blank" rel="noopener noreferrer">打开 Ollama 官网下载页 →</a></li>
+            <li><strong>下载运行一键启动脚本。</strong><br>点下方按钮下载，下载后双击运行，看到「启动成功」后别关黑框。</li>
           </ol>
-          <p class="modal-note">接口地址保持 http://localhost:11434/v1，密钥填 ollama（占位，无需真实密钥）。本页只连接你本机的 Ollama，不会把 Key 发到别处。</p>`;
-        els.helpMeta.textContent = "Windows：退出 Ollama 后，在同一个 PowerShell 窗口运行 $env:OLLAMA_ORIGINS=\"*\" 和 ollama serve；或把 OLLAMA_ORIGINS=\"*\" 设为系统变量，再从托盘彻底重启 Ollama。若仍失败，请确认地址与端口一致。";
+          <button class="btn btn-primary btn-block script-download-btn" id="btnDownloadOllamaScript" type="button">下载 Windows 一键启动脚本</button>
+          <p class="modal-note guide-note">脚本会自动重启 Ollama 并放行本地连接，还会准备默认模型 qwen2.5:3b（首次约 1.9GB）。</p>`;
+        els.helpMeta.textContent = "启动成功后回到本页点「测试连接」。接口地址保持 http://localhost:11434/v1，密钥填 ollama（占位）。若你改过模型名，请先点「一键填入本地千问（Ollama）」恢复默认预设。";
         els.helpModal.classList.add("show");
       }
 
@@ -2864,7 +2895,7 @@ OLLAMA_ORIGINS="*" ollama serve</div>
             if (parsed && typeof parsed === "object") return parsed;
           } catch {}
         }
-        throw new Error("大模型没有按约定返回 JSON，请重试或换用 qwen2.5:7b");
+        throw new Error("大模型没有按约定返回 JSON，请重试或换用 qwen2.5:3b");
       }
 
       function auditSignature(text) {
@@ -3436,7 +3467,9 @@ ${current}
           clearDeepAudit();
           setConnectionStatus("", "模型已切换。若连接过，请重新点「测试连接」确认本机已拉取该模型。");
           updateEngineUI();
-          showToast(btn.dataset.ollamaModel === "qwen2.5:1.5b" ? "已选轻量模型：建议只用于检测，改写请换 qwen2.5:7b" : "已选 qwen2.5:7b：改写更稳");
+          showToast(btn.dataset.ollamaModel === "qwen2.5:3b"
+            ? "已选默认模型 qwen2.5:3b：轻薄本更友好"
+            : (btn.dataset.ollamaModel === "qwen2.5:7b" ? "已选 qwen2.5:7b：改写更稳，但更吃电脑配置" : "已选 qwen2.5:1.5b：极轻量，建议只用于检测，改写请换 3b 或 7b"));
         });
         els.forceDeep.addEventListener("change", () => {
           updateRoundUI();
@@ -3533,6 +3566,9 @@ ${current}
 
         document.getElementById("btnCloseHelp").addEventListener("click", () => els.helpModal.classList.remove("show"));
         els.helpModal.addEventListener("click", e => { if (e.target === els.helpModal) els.helpModal.classList.remove("show"); });
+        els.helpBody.addEventListener("click", e => {
+          if (e.target.closest("#btnDownloadOllamaScript")) downloadOllamaLauncher();
+        });
       }
 
       function init() {
@@ -3560,8 +3596,10 @@ ${current}
      findAbstractHits、scoreWindow、makeStructureSignature、areStructuresSimilar、
      analyzeText、updateTextStats、renderProbeView、focusProbeTarget。
   2. 三轨引擎与深度复检：updateEngineUI、selectEngine、applyOllamaPreset、loadEngineSettings、
-     saveEngineSettings、testConnection、showOllamaGuide、callModel、runDeepAudit、
+     saveEngineSettings、downloadOllamaLauncher、showOllamaGuide、testConnection、callModel、runDeepAudit、
      normalizeDeepAudit、fuseDeepRisk、updateRoundUI、renderFeedbackCards。
+  2.1 极简本地千问启动：默认模型改为 qwen2.5:3b；连接失败弹窗只保留「安装 Ollama → 下载运行脚本」两步；
+     点「下载 Windows 一键启动脚本」由 downloadOllamaLauncher 在前端用 Blob 生成「启动本地千问.bat」。
   3. 强制重构与防改崩：callApiRewrite、runRewrite；保留 localSimRewrite 作为纯本地模拟；
      exportMarkdown 增加滑窗高危明细与深度复检结论。
 
@@ -3571,12 +3609,13 @@ ${current}
   2. 把长短正常的 AI 段落夹进多段平淡文字里，点「全面自检」。只要红灯自然段达到 20%，
      或连续两段句长骨架/论证起手雷同，综合看板必须降级；卡片里应能展开看到每个滑窗的分数与病灶。
   3. 打开「接口与引擎设置」，切换三张卡确认界面文案随之变化；选「本地千问引擎」后点
-     「一键填入本地千问（Ollama）」，核对地址 http://localhost:11434/v1、模型 qwen2.5:7b、密钥 ollama；
-     快捷按钮可切到 qwen2.5:1.5b。点「测试连接」：未启动或跨域失败时应弹中文指引卡，含
-     OLLAMA_ORIGINS="*"、彻底重启 Ollama 与拉取模型的命令。手机浏览器通常不能直连电脑的 localhost。
-  4. 电脑已装 Ollama 时，完全退出托盘程序，在同一个 PowerShell 窗口运行 $env:OLLAMA_ORIGINS="*" 和
-     ollama serve（或把 OLLAMA_ORIGINS="*" 写入系统环境变量后从托盘重新启动 Ollama），再点「测试连接」。
-     连接成功后，自检页出现「用大模型深度复检」；点它应逐段返回三项风险，并与本地分数取较高风险融合展示。
+     「一键填入本地千问（Ollama）」，核对地址 http://localhost:11434/v1、默认模型 qwen2.5:3b、密钥 ollama。
+     快捷按钮也可切到 qwen2.5:7b 或 qwen2.5:1.5b。未启动或跨域失败时应弹极简两步卡：
+     第一步附 Ollama 官网下载链接 https://ollama.com/download；第二步有「下载 Windows 一键启动脚本」按钮。
+  4. 点下载按钮应直接保存「启动本地千问.bat」；文本应为 UTF-8、CRLF 换行，内容依次重置 Ollama、设置
+     OLLAMA_ORIGINS=*、后台启动 ollama serve、等待 3 秒、拉取默认模型 qwen2.5:3b 并 pause。双击运行并看到
+     启动成功后保持黑框开启，再回本页点「测试连接」。连接成功后，自检页出现「用大模型深度复检」；
+     点它应逐段返回三项风险，并与本地分数取较高风险融合展示。
      也可用 OpenAI 兼容云端地址与自有 Key 验证同一流程（纯本地模式不上传正文；云端密钥只存本机浏览器、不进导出报告）。
   5. 接上大模型后勾选「强制深度重构（忽略绿灯）」，即使探针全绿也能点「强制重构全文」或单段按钮；
      检查请求使用温度 0.95、保留原意与锁定词，输出与原段字数相差不超过 65% 应接受，超过 65% 自动回退并标明原因；
